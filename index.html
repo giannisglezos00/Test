@@ -31,8 +31,15 @@
   header .sub { font-size: 12px; color: var(--text-dim); }
 
   #main { flex: 1; display: flex; min-height: 0; }
-  #map-container { flex: 1; min-width: 0; position: relative; background: #0b0d11; }
-  #map { width: 100%; height: 100%; display: block; }
+  #map-container { flex: 1; min-width: 0; position: relative; background: #0b0d11; overflow: hidden; }
+  #map { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #map.grabbing { cursor: grabbing; }
+  #zoom-controls { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+  #zoom-controls button {
+    width: 28px; height: 28px; border-radius: 6px; background: #232833; color: var(--text);
+    border: 1px solid var(--panel-border); cursor: pointer; font-size: 15px; line-height: 1;
+  }
+  #zoom-controls button:hover { border-color: var(--accent); }
 
   #sidebar {
     width: 300px; flex: none; border-left: 1px solid var(--panel-border);
@@ -120,6 +127,11 @@
         <g id="layer-stations"></g>
         <g id="layer-trains"></g>
       </svg>
+      <div id="zoom-controls">
+        <button id="zoom-in" title="Zoom in">+</button>
+        <button id="zoom-out" title="Zoom out">&minus;</button>
+        <button id="zoom-reset" title="Reset view">&#8962;</button>
+      </div>
     </div>
     <aside id="sidebar">
       <h2>Legend</h2>
@@ -295,7 +307,12 @@ const SCHEDULES = {
 2026-08-29..2026-08-30 | 05:00-05:30=15:00,05:30-23:30=10:30,23:30-25:00=15:00
 2026-08-31..2026-08-31 | 05:00-05:30=15:00,05:30-07:00=10:30,07:00-10:00=08:30,10:00-15:00=10:30,15:00-18:00=08:30,18:00-23:30=10:30,23:30-25:00=15:00
     `),
-    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    // Generic fallback for dates outside the summer-2026 table above (rare
+    // in practice — the UI's date presets all fall within that range).
+    // Researched: Athens metro weekday service is ~05:30-00:30; M1 does
+    // NOT get the Fri/Sat all-night extension that M2/M3 get, so this
+    // fallback intentionally stays a plain weekday-shaped span.
+    defaultBands: [{ from: T('05:30'), to: T('24:30'), sec: 600 }],
     source: { type: "webpage", url: "stasy.gr line-1 page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Travel times + summer-2026 frequency table, both pasted by user." },
   },
   "m2-main": {
@@ -318,7 +335,12 @@ const SCHEDULES = {
 2026-08-29..2026-08-30 | 05:30-09:00=12:40,09:00-22:00=10:51,22:00-24:20=12:40,24:20-29:30=15:00
 2026-08-31..2026-08-31 | 05:30-06:00=10:51,06:00-07:00=07:36,07:00-11:00=06:20,11:00-14:00=08:27,14:00-19:00=06:55,19:00-21:00=07:36,21:00-22:00=09:30,22:00-24:20=10:51
     `),
-    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    // Generic fallback (see m1-main comment) — M2 *does* get Fri/Sat
+    // all-night service in reality, but that's already correctly captured
+    // by the real override table above for real dates; this fallback
+    // deliberately stays conservative (weekday-shaped) rather than
+    // guessing which future date might be a Friday.
+    defaultBands: [{ from: T('05:30'), to: T('24:30'), sec: 500 }],
     source: { type: "webpage+screenshot", url: "stasy.gr line-2 page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Red header screenshot confirmed this frequency table is M2's." },
   },
   "m3-main": {
@@ -346,7 +368,7 @@ const SCHEDULES = {
 2026-08-29..2026-08-30 | 05:30-08:00=11:19,08:00-22:00=08:19,22:00-24:20=11:19,24:20-29:30=15:00
 2026-08-31..2026-08-31 | 05:30-06:00=10:09,06:00-07:00=07:12,07:00-11:00=05:35,11:00-15:00=07:12,15:00-19:00=06:17,19:00-20:00=06:43,20:00-21:00=07:12,21:00-22:00=07:46,22:00-23:00=08:26,23:00-25:00=09:17
     `),
-    defaultBands: [{ from: 0, to: 1440, sec: 600 }],
+    defaultBands: [{ from: T('05:30'), to: T('24:30'), sec: 500 }],
     source: { type: "webpage+screenshot", url: "stasy.gr line-3 page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Trunk (Dimotiko Theatro-Doukissis Plakentias) frequency only; airport extension is a separate route below." },
   },
   "m3-airport": {
@@ -357,7 +379,12 @@ const SCHEDULES = {
     },
     mode: "headway",
     overrides: [],
-    defaultBands: [{ from: 0, to: 1440, sec: 2160 }],
+    // Researched: the Fri/Sat all-night extension explicitly does NOT
+    // apply to airport trains, so — unlike m3-main — this stays bounded
+    // to normal hours even though it has no date-specific override table
+    // of its own (STASY states the 36' headway is constant "every day,
+    // all times" *within* service hours, not literally 24/7).
+    defaultBands: [{ from: T('05:30'), to: T('24:30'), sec: 2160 }],
     source: { type: "webpage+pdf", url: "stasy.gr line-3 page; airport-express PDFs", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "STASY states airport extension runs a flat 36' headway every day, all times — confirmed against the two uploaded explicit PDF timetables, whose trip numbers (331→332→333→334 repeating) are themselves ~36 min apart, so the flat headway is a faithful summary, not an approximation. The PDFs carry the full stop-by-stop explicit times if a truly trip-accurate schedule is wanted later." },
   },
   "tram-t6": {
@@ -393,7 +420,7 @@ const SCHEDULES = {
 2026-08-30..2026-08-30 | 05:30-22:00=15:00,22:00-24:30=15:00
 2026-08-31..2026-08-31 | 05:30-22:00=12:00,22:00-24:30=15:00
     `),
-    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    defaultBands: [{ from: T('05:30'), to: T('24:30'), sec: 900 }],
     source: { type: "webpage", url: "stasy.gr tram page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Shared T6/T7 frequency table; T6 differs from T7 only on 2026-08-29 09:00-21:00." },
   },
   "tram-t7": {
@@ -431,7 +458,7 @@ const SCHEDULES = {
 2026-08-30..2026-08-30 | 05:30-22:00=15:00,22:00-24:30=15:00
 2026-08-31..2026-08-31 | 05:30-22:00=12:00,22:00-24:30=15:00
     `),
-    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    defaultBands: [{ from: T('05:30'), to: T('24:30'), sec: 900 }],
     source: { type: "webpage", url: "stasy.gr tram page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "See dataStatus: inbound offsets are approximated, not the source's literal (differently-routed) values." },
   },
 };
@@ -496,6 +523,24 @@ function getActiveBands(routeId, dateStr) {
   const sched = SCHEDULES[routeId];
   const ov = sched.overrides.find(o => dateStr >= o.startDate && dateStr <= o.endDate);
   return ov ? ov.bands : sched.defaultBands;
+}
+
+// Headway-mode only (no current route uses explicit mode, so those
+// default to "operating" rather than guessing). Used purely for the
+// legend's "closed now" indicator — the engine itself already stops
+// generating departures outside service hours regardless of this.
+function isRouteOperatingNow(routeId, simTimeMinutes, dateStr) {
+  const sched = SCHEDULES[routeId];
+  if (sched.mode === 'explicit') return true;
+  const bands = getActiveBands(routeId, dateStr);
+  for (const b of bands) {
+    if ((simTimeMinutes >= b.from && simTimeMinutes < b.to) ||
+        (simTimeMinutes + 1440 >= b.from && simTimeMinutes + 1440 < b.to)) return true;
+  }
+  return false;
+}
+function isLineOperatingNow(line, simTimeMinutes, dateStr) {
+  return Object.values(line.routes).some(r => isRouteOperatingNow(r.id, simTimeMinutes, dateStr));
 }
 
 // Generates the day's departure start-times (minutes-of-day, may exceed
@@ -702,9 +747,11 @@ function lineDataStatus(line) {
   return 'verified';
 }
 
+let lineStatusEls = {};
 function renderLegend() {
   const container = document.getElementById('legend');
   container.innerHTML = '';
+  lineStatusEls = {};
   const byNetwork = {};
   for (const line of Object.values(LINES)) (byNetwork[line.network] = byNetwork[line.network] || []).push(line);
 
@@ -721,7 +768,10 @@ function renderLegend() {
       const label = document.createElement('span'); label.textContent = line.name;
       const badge = el_html('span', 'data-badge ' + lineDataStatus(line));
       badge.textContent = lineDataStatus(line);
-      row.append(sw, label, badge);
+      const status = el_html('span', 'line-status');
+      status.style.cssText = 'font-size:9px;color:#e0a03c;margin-left:6px;';
+      row.append(sw, label, status, badge);
+      lineStatusEls[line.id] = status;
       row.addEventListener('click', () => {
         hiddenLines.has(line.id) ? hiddenLines.delete(line.id) : hiddenLines.add(line.id);
         applyLineVisibility();
@@ -792,6 +842,8 @@ function renderFrame() {
   const seenKeys = new Set();
 
   for (const line of Object.values(LINES)) {
+    const statusEl = lineStatusEls[line.id];
+    if (statusEl) statusEl.textContent = isLineOperatingNow(line, clock.simTimeMinutes, dateStr) ? '' : 'closed now';
     if (hiddenLines.has(line.id)) continue;
     for (const route of Object.values(line.routes)) {
       for (const direction of ['outbound', 'inbound']) {
@@ -828,10 +880,103 @@ function renderFrame() {
 }
 
 /* =====================================================================
+   PAN / ZOOM — plain SVG viewBox manipulation (drag to pan, wheel/buttons
+   to zoom toward the cursor). No dependency on real vs. placeholder
+   geometry: it just fits whatever ROUTE_GEO's bounding box is.
+   ===================================================================== */
+let panZoom = { x: 0, y: 0, w: 980, h: 900 };
+let baseExtent = { x: 0, y: 0, w: 980, h: 900 };
+
+function computeContentExtent() {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const geo of Object.values(ROUTE_GEO)) {
+    for (const [x, y] of geo.stationXY) {
+      minX = Math.min(minX, x); minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    }
+  }
+  if (!isFinite(minX)) return { x: 0, y: 0, w: 980, h: 900 };
+  const pad = 60;
+  return { x: minX - pad, y: minY - pad, w: (maxX - minX) + pad * 2, h: (maxY - minY) + pad * 2 };
+}
+
+function applyViewBox() {
+  document.getElementById('map').setAttribute('viewBox', `${panZoom.x} ${panZoom.y} ${panZoom.w} ${panZoom.h}`);
+}
+
+function zoomAt(clientX, clientY, factor) {
+  const svg = document.getElementById('map');
+  const rect = svg.getBoundingClientRect();
+  const px = (clientX - rect.left) / rect.width, py = (clientY - rect.top) / rect.height;
+  const focalX = panZoom.x + px * panZoom.w, focalY = panZoom.y + py * panZoom.h;
+  let newW = panZoom.w * factor;
+  newW = Math.max(baseExtent.w / 14, Math.min(baseExtent.w * 3, newW));
+  const applied = newW / panZoom.w;
+  const newH = panZoom.h * applied;
+  panZoom = { x: focalX - px * newW, y: focalY - py * newH, w: newW, h: newH };
+  applyViewBox();
+}
+
+function setupPanZoom() {
+  baseExtent = computeContentExtent();
+  panZoom = { ...baseExtent };
+  applyViewBox();
+
+  const svg = document.getElementById('map');
+  let dragState = null;
+  let suppressClickUntil = 0;
+
+  svg.addEventListener('mousedown', (e) => {
+    dragState = { startClientX: e.clientX, startClientY: e.clientY, startVB: { ...panZoom }, moved: 0 };
+    svg.classList.add('grabbing');
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.startClientX, dy = e.clientY - dragState.startClientY;
+    dragState.moved = Math.max(dragState.moved, Math.hypot(dx, dy));
+    const rect = svg.getBoundingClientRect();
+    const scaleX = dragState.startVB.w / rect.width, scaleY = dragState.startVB.h / rect.height;
+    panZoom = {
+      x: dragState.startVB.x - dx * scaleX, y: dragState.startVB.y - dy * scaleY,
+      w: panZoom.w, h: panZoom.h,
+    };
+    applyViewBox();
+  });
+  window.addEventListener('mouseup', () => {
+    if (dragState && dragState.moved > 4) suppressClickUntil = Date.now() + 50;
+    dragState = null;
+    svg.classList.remove('grabbing');
+  });
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, Math.pow(1.0016, e.deltaY));
+  }, { passive: false });
+
+  document.getElementById('zoom-in').addEventListener('click', () => {
+    const rect = svg.getBoundingClientRect();
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.7);
+  });
+  document.getElementById('zoom-out').addEventListener('click', () => {
+    const rect = svg.getBoundingClientRect();
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.43);
+  });
+  document.getElementById('zoom-reset').addEventListener('click', () => {
+    panZoom = { ...baseExtent };
+    applyViewBox();
+  });
+
+  // Station/train clicks are wired elsewhere via delegation; expose a
+  // guard so those handlers can ignore the spurious click that follows
+  // a drag-release.
+  window.__wasRecentDrag = () => Date.now() < suppressClickUntil;
+}
+
+/* =====================================================================
    UI
    ===================================================================== */
 function wireUI() {
   document.getElementById('layer-stations').addEventListener('click', (ev) => {
+    if (window.__wasRecentDrag && window.__wasRecentDrag()) return;
     const g = ev.target.closest('.station-group');
     if (!g) return;
     renderStationPanel(g.getAttribute('data-station'));
@@ -894,6 +1039,7 @@ function init() {
   renderStaticMap();
   renderLegend();
   applyLineVisibility();
+  setupPanZoom();
   wireUI();
   requestAnimationFrame(tick);
 }
