@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Athens Transit Simulation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0d11'/%3E%3Cpath d='M2 11h12M4 4l8 8M12 4l-8 8' stroke='%234da3ff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-border: #2a2f3a;
+    --text: #e8eaed;
+    --text-dim: #9aa0ab;
+    --accent: #4da3ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  #app { display: flex; flex-direction: column; height: 100%; }
+
+  header {
+    padding: 10px 16px; border-bottom: 1px solid var(--panel-border);
+    display: flex; align-items: center; gap: 10px; flex: none;
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  header .sub { font-size: 12px; color: var(--text-dim); }
+
+  #main { flex: 1; display: flex; min-height: 0; }
+  #map-container { flex: 1; min-width: 0; position: relative; background: #0b0d11; }
+  #map { width: 100%; height: 100%; display: block; }
+
+  #sidebar {
+    width: 300px; flex: none; border-left: 1px solid var(--panel-border);
+    background: var(--panel); overflow-y: auto; padding: 12px;
+  }
+  #sidebar h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-dim); margin: 16px 0 8px; }
+  #sidebar h2:first-child { margin-top: 0; }
+
+  .legend-network { margin-bottom: 6px; }
+  .legend-network-head {
+    display: flex; align-items: center; gap: 6px; padding: 4px 0; cursor: pointer;
+    font-size: 13px; font-weight: 600;
+  }
+  .legend-line {
+    display: flex; align-items: center; gap: 8px; padding: 3px 0 3px 18px; font-size: 12.5px; cursor: pointer;
+  }
+  .legend-line:hover { color: var(--accent); }
+  .legend-swatch { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+  .legend-line.hidden-line { opacity: .35; text-decoration: line-through; }
+  .data-badge {
+    font-size: 9px; padding: 1px 5px; border-radius: 8px; margin-left: auto;
+    background: #333; color: #ccc; flex: none;
+  }
+  .data-badge.verified { background: #1f6b3a; color: #cdf0d8; }
+  .data-badge.partial { background: #6b5a1f; color: #f0e6cd; }
+  .data-badge.placeholder { background: #6b1f1f; color: #f0cdcd; }
+
+  .coming-soon { font-size: 12px; color: var(--text-dim); padding: 4px 0 4px 2px; }
+
+  #station-panel { font-size: 12.5px; }
+  #station-panel .station-name { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  #station-panel .chip {
+    display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 8px;
+    margin: 0 4px 4px 0; color: #0b0d11; font-weight: 600;
+  }
+  #station-panel table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  #station-panel td { padding: 2px 0; border-bottom: 1px solid var(--panel-border); }
+  #station-panel .empty-hint { color: var(--text-dim); }
+
+  svg .station-circle { fill: #0b0d11; stroke-width: 2.5px; cursor: pointer; }
+  svg .station-circle:hover { stroke-width: 4px; }
+  svg .station-circle.interchange { fill: #fff; }
+  svg .station-label {
+    fill: var(--text-dim); font-size: 9px; pointer-events: none; font-family: inherit;
+  }
+  svg .route-path { fill: none; stroke-width: 4px; stroke-linecap: round; }
+  svg .train {
+    cursor: pointer; fill: #fff; stroke-width: 2.5px;
+    filter: drop-shadow(0 0 2px rgba(0,0,0,.9));
+  }
+
+  #tooltip {
+    position: absolute; pointer-events: none; background: #000; color: #fff;
+    font-size: 11.5px; padding: 6px 9px; border-radius: 6px; line-height: 1.4;
+    box-shadow: 0 2px 10px rgba(0,0,0,.5); z-index: 50; max-width: 220px;
+  }
+
+  #time-controls {
+    flex: none; border-top: 1px solid var(--panel-border); background: var(--panel);
+    padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  #time-controls button, #time-controls select {
+    background: #232833; color: var(--text); border: 1px solid var(--panel-border);
+    border-radius: 6px; padding: 5px 10px; font-size: 12.5px; cursor: pointer;
+  }
+  #time-controls button:hover, #time-controls select:hover { border-color: var(--accent); }
+  #time-controls button.active { background: var(--accent); color: #0b0d11; border-color: var(--accent); }
+  #time-readout { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; min-width: 62px; }
+  #scrub { flex: 1; min-width: 160px; }
+  #day-type-select:disabled { opacity: .5; cursor: not-allowed; }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Athens Transit Simulation</h1>
+    <span class="sub">Metro &middot; Tram &middot; live &amp; accelerated clock</span>
+  </header>
+  <div id="main">
+    <div id="map-container">
+      <svg id="map" viewBox="0 0 980 900" preserveAspectRatio="xMidYMid meet">
+        <g id="layer-routes"></g>
+        <g id="layer-stations"></g>
+        <g id="layer-trains"></g>
+      </svg>
+    </div>
+    <aside id="sidebar">
+      <h2>Legend</h2>
+      <div id="legend"></div>
+      <h2>Station</h2>
+      <div id="station-panel"><div class="empty-hint">Click a station on the map for details.</div></div>
+    </aside>
+  </div>
+  <div id="time-controls">
+    <button id="play-pause">Pause</button>
+    <span id="time-readout">--:--</span>
+    <select id="speed-select">
+      <option value="1">1&times;</option>
+      <option value="10">10&times;</option>
+      <option value="60" selected>60&times;</option>
+      <option value="180">180&times;</option>
+      <option value="600">600&times;</option>
+      <option value="1000">1000&times;</option>
+    </select>
+    <input type="range" id="scrub" min="0" max="1440" value="480" step="1">
+    <select id="day-type-select">
+      <option value="weekday">Weekday</option>
+      <option value="saturday">Saturday</option>
+      <option value="sunday">Sunday</option>
+    </select>
+    <button id="live-toggle">Go Live</button>
+  </div>
+</div>
+<div id="tooltip" hidden></div>
+
+<script id="data">
+/* =====================================================================
+   DATA — the only block meant to be edited across future sessions.
+   Real source data gathered from STASY (stasy.gr) pages pasted by the
+   user, 2026-08-29. See /root/.claude/plans/i-want-to-make-dapper-mitten.md
+   for full provenance notes and known caveats.
+
+   CHANGELOG
+   2026-08-29: initial real data for M1, M2, M3 (main+airport), Tram T6/T7.
+     Proastiakos and Hellenic Train intercity are not yet added (no real
+     data pasted yet) — see "coming soon" handling in RENDER instead of
+     inventing placeholder stations for them.
+   ===================================================================== */
+
+// ---- time helpers ----
+// "HH:MM" (HH may exceed 24 for past-midnight) -> minutes of day (float)
+function T(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+// "MM:SS" duration -> seconds
+function DUR(mmss) {
+  const [m, s] = mmss.split(':').map(Number);
+  return m * 60 + s;
+}
+
+// Parses a compact override table:
+//   "YYYY-MM-DD..YYYY-MM-DD | HH:MM-HH:MM=MM:SS,HH:MM-HH:MM=MM:SS,..."
+// one line per date range. Returns [{startDate,endDate,bands:[{from,to,sec}]}]
+function parseOverrides(text) {
+  return text.trim().split('\n').map(line => {
+    const [datePart, bandsPart] = line.split('|').map(s => s.trim());
+    const [startDate, endDate] = datePart.split('..');
+    const bands = bandsPart.split(',').map(tok => {
+      const [range, dur] = tok.split('=');
+      const [from, to] = range.split('-');
+      return { from: T(from), to: T(to), sec: DUR(dur) };
+    });
+    return { startDate, endDate, bands };
+  });
+}
+
+// ---- stations ----
+// id -> display name. Coordinates are NOT stored here: real Figma
+// geometry hasn't been imported yet (pending map-audit fixes + MCP
+// write access, see plan), so v1 renders each route along its own
+// horizontal "lane" and derives every station's on-screen position
+// from (route, stop index) at render time instead. Once real
+// coordinates land, add x/y here and RENDER will need a small update
+// to prefer them over the lane layout.
+const STATIONS = {
+  // M1
+  piraeus: "Piraeus", faliro: "Faliro", moschato: "Moschato", kallithea: "Kallithea",
+  tavros: "Tavros", petralona: "Petralona", thiseio: "Thiseio", monastiraki: "Monastiraki",
+  omonoia: "Omonoia", viktoria: "Viktoria", attiki: "Attiki", agios_nikolaos: "Agios Nikolaos",
+  kato_patisia: "Kato Patisia", agios_eleftherios: "Agios Eleftherios", ano_patisia: "Ano Patisia",
+  perissos: "Perissos", pefkakia: "Pefkakia", nea_ionia: "Nea Ionia", irakleio: "Irakleio",
+  eirini: "Eirini", neratziotissa: "Neratziotissa", marousi: "Marousi", kat: "K.A.T.",
+  kifisia: "Kifisia",
+  // M2 (attiki, omonoia shared with M1)
+  anthoupoli: "Anthoupoli", peristeri: "Peristeri", agios_antonios: "Agios Antonios",
+  sepolia: "Sepolia", larissa_station: "Larissa Station", metaxourgeio: "Metaxourgeio",
+  panepistimio: "Panepistimio", syntagma: "Syntagma", akropoli: "Akropoli",
+  syngrou_fix: "Syngrou-Fix", neos_kosmos: "Neos Kosmos", agios_ioannis: "Agios Ioannis",
+  dafni: "Dafni", agios_dimitrios: "Agios Dimitrios", ilioupoli: "Ilioupoli",
+  alimos: "Alimos", argyroupoli: "Argyroupoli", elliniko: "Elliniko",
+  // M3 (piraeus, monastiraki, syntagma shared)
+  dimotiko_theatro: "Dimotiko Theatro", maniatika: "Maniatika", nikaia: "Nikaia",
+  korydallos: "Korydallos", agia_varvara: "Agia Varvara", agia_marina_m3: "Agia Marina",
+  egaleo: "Egaleo", eleonas: "Eleonas", kerameikos: "Kerameikos", evangelismos: "Evangelismos",
+  megaro_mousikis: "Megaro Mousikis", ampelokipoi: "Ampelokipoi", panormou: "Panormou",
+  katehaki: "Katehaki", ethniki_amyna: "Ethniki Amyna", cholargos: "Cholargos",
+  nomismatokopeio: "Nomismatokopeio", agia_paraskevi_m3: "Agia Paraskevi",
+  chalandri: "Chalandri", doukissis_plakentias: "Doukissis Plakentias",
+  pallini: "Pallini", paiania_kantza: "Paiania-Kantza", koropi: "Koropi", airport: "Airport",
+  // Tram T6 (syntagma, syngrou_fix, neos_kosmos shared with above)
+  zappeio: "Zappeio", l_vouliagmenis: "L. Vouliagmenis", kasomouli: "Kasomouli",
+  mpaknana: "Mpaknana", aigaiou: "Aigaiou", agia_fotini: "Agia Fotini",
+  megalou_alexandrou: "Megalou Alexandrou", agia_paraskevi_tram: "Agia Paraskevi (Voula)",
+  midias_mykalis: "Midias-Mykalis", evangeliki_scholi: "Evangeliki Scholi",
+  achilleos: "Achilleos", amfitheas: "Amfitheas", panagitsa: "Panagitsa",
+  mouson: "Mouson", edem: "Edem", pikrodafni: "Pikrodafni",
+  // Tram T7 (edem, pikrodafni shared with T6)
+  akti_poseidonos: "Akti Poseidonos", agia_triada: "Agia Triada",
+  plateia_ippodameias: "Plateia Ippodameias", syntagmatos_34: "34ou Syntagmatos",
+  androutsou: "Androutsou", skylitsi: "Skylitsi", sef: "S.E.F.", neo_faliro: "Neo Faliro",
+  tzitzifies: "Tzitzifies", delta_falirou: "Delta Falirou", agia_skepi: "Agia Skepi",
+  trokantero: "Trokantero", parko_floisvou: "Parko Floisvou", floisvos: "Floisvos",
+  batis: "Batis", marina_alimou: "Marina Alimou", kalamaki: "Kalamaki", zefyros: "Zefyros",
+  loutra_alimou: "Loutra Alimou", agiou_kosma_1: "1st Agiou Kosma", agiou_kosma_2: "2nd Agiou Kosma",
+  agios_alexandros: "Agios Alexandros", ellinon_olympionikon: "Ellinon Olympionikon",
+  kentro_istioploias: "Kentro Istioploias", plateia_vergoti: "Plateia Vergoti",
+  paralia_glyfadas: "Paralia Glyfadas", palaio_dimarcheio: "Palaio Dimarcheio",
+  plateia_katraki: "Plateia Katraki", aggelou_metaxa: "Aggelou Metaxa",
+  plateia_esperidon: "Plateia Esperidon", kolymvitirio: "Kolymvitirio",
+  asklipieio_voulas: "Asklipieio Voulas",
+};
+
+// ---- lines & routes ----
+// Each route: stops (canonical outbound order, ids into STATIONS) and a
+// simple placeholder `lane` (vertical band index) used only until real
+// Figma geometry replaces it in a later pass.
+const LINES = {
+  m1: { id: "m1", network: "metro", name: "M1 (Green)", color: "#00A550", routes: {
+    "m1-main": { id: "m1-main", lane: 0, stops: ["piraeus","faliro","moschato","kallithea","tavros","petralona","thiseio","monastiraki","omonoia","viktoria","attiki","agios_nikolaos","kato_patisia","agios_eleftherios","ano_patisia","perissos","pefkakia","nea_ionia","irakleio","eirini","neratziotissa","marousi","kat","kifisia"] }
+  }},
+  m2: { id: "m2", network: "metro", name: "M2 (Red)", color: "#D01F2E", routes: {
+    "m2-main": { id: "m2-main", lane: 1, stops: ["anthoupoli","peristeri","agios_antonios","sepolia","attiki","larissa_station","metaxourgeio","omonoia","panepistimio","syntagma","akropoli","syngrou_fix","neos_kosmos","agios_ioannis","dafni","agios_dimitrios","ilioupoli","alimos","argyroupoli","elliniko"] }
+  }},
+  m3: { id: "m3", network: "metro", name: "M3 (Blue)", color: "#0057A8", routes: {
+    "m3-main": { id: "m3-main", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias"] },
+    "m3-airport": { id: "m3-airport", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"] }
+  }},
+  tram: { id: "tram", network: "tram", name: "Tram", color: "#F2A900", routes: {
+    "tram-t6": { id: "tram-t6", lane: 3, stops: ["syntagma","zappeio","l_vouliagmenis","syngrou_fix","kasomouli","neos_kosmos","mpaknana","aigaiou","agia_fotini","megalou_alexandrou","agia_paraskevi_tram","midias_mykalis","evangeliki_scholi","achilleos","amfitheas","panagitsa","mouson","edem","pikrodafni"] },
+    "tram-t7": { id: "tram-t7", lane: 4, stops: ["akti_poseidonos","agia_triada","plateia_ippodameias","syntagmatos_34","androutsou","skylitsi","sef","neo_faliro","moschato","kallithea","tzitzifies","delta_falirou","agia_skepi","trokantero","parko_floisvou","floisvos","batis","edem","pikrodafni","marina_alimou","kalamaki","zefyros","loutra_alimou","elliniko","agiou_kosma_1","agiou_kosma_2","agios_alexandros","ellinon_olympionikon","kentro_istioploias","plateia_vergoti","paralia_glyfadas","palaio_dimarcheio","plateia_katraki","aggelou_metaxa","plateia_esperidon","kolymvitirio","asklipieio_voulas"] }
+  }},
+};
+
+// ---- schedules ----
+// stopTimeOffsets.outbound[i] = minutes from trip start when the train
+// is at stops[i]. stopTimeOffsets.inbound[i] = minutes from trip start
+// (running the *reversed* stop order) when the train is at
+// stops[stops.length-1-i]. Both are real data transcribed from STASY
+// travel-time tables except where noted.
+const SCHEDULES = {
+  "m1-main": {
+    dataStatus: "verified",
+    stopTimeOffsets: {
+      outbound: [0,4,7,9,11,13,15,17,19,21,24,26,28,30,31,34,35,37,39,42,44,47,49,51],
+      inbound:  [0,2,5,8,10,12,15,16,18,20,22,24,25,27,30,32,35,36,39,41,42,45,48,51],
+    },
+    mode: "headway",
+    overrides: parseOverrides(`
+2026-07-28..2026-07-31 | 05:00-05:30=15:00,05:30-07:00=10:30,07:00-10:00=07:30,10:00-15:00=10:30,15:00-18:00=08:30,18:00-23:30=10:30,23:30-25:00=15:00
+2026-08-01..2026-08-02 | 05:00-05:30=15:00,05:30-23:30=12:30,23:30-25:00=15:00
+2026-08-03..2026-08-07 | 05:00-05:30=15:00,05:30-07:00=10:30,07:00-10:00=08:30,10:00-15:00=10:30,15:00-18:00=08:30,18:00-23:30=10:30,23:30-25:00=15:00
+2026-08-08..2026-08-09 | 05:00-05:30=15:00,05:30-23:30=12:30,23:30-25:00=15:00
+2026-08-10..2026-08-16 | 05:00-05:30=15:00,05:30-23:30=12:30,23:30-25:00=15:00
+2026-08-17..2026-08-21 | 05:00-05:30=15:00,05:30-07:00=10:30,07:00-10:00=08:30,10:00-15:00=10:30,15:00-18:00=08:30,18:00-23:30=10:30,23:30-25:00=15:00
+2026-08-22..2026-08-23 | 05:00-05:30=15:00,05:30-23:30=10:30,23:30-25:00=15:00
+2026-08-24..2026-08-28 | 05:00-05:30=15:00,05:30-07:00=10:30,07:00-10:00=08:30,10:00-15:00=10:30,15:00-18:00=08:30,18:00-23:30=10:30,23:30-25:00=15:00
+2026-08-29..2026-08-30 | 05:00-05:30=15:00,05:30-23:30=10:30,23:30-25:00=15:00
+2026-08-31..2026-08-31 | 05:00-05:30=15:00,05:30-07:00=10:30,07:00-10:00=08:30,10:00-15:00=10:30,15:00-18:00=08:30,18:00-23:30=10:30,23:30-25:00=15:00
+    `),
+    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    source: { type: "webpage", url: "stasy.gr line-1 page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Travel times + summer-2026 frequency table, both pasted by user." },
+  },
+  "m2-main": {
+    dataStatus: "verified",
+    stopTimeOffsets: {
+      outbound: [0,1,2,4,6,8,9,10,12,14,16,17,19,20,22,24,26,28,30,32],
+      inbound:  [0,1,4,6,7,9,11,12,14,15,17,19,20,22,23,25,26,29,31,32],
+    },
+    mode: "headway",
+    overrides: parseOverrides(`
+2026-07-28..2026-07-31 | 05:30-06:00=10:51,06:00-07:00=07:36,07:00-11:00=06:20,11:00-14:00=08:27,14:00-19:00=06:55,19:00-21:00=07:36,21:00-22:00=09:30,22:00-24:20=10:51,24:20-26:00=15:00
+2026-08-01..2026-08-02 | 05:30-09:00=12:40,09:00-22:00=10:51,22:00-24:20=12:40,24:20-29:30=15:00
+2026-08-03..2026-08-07 | 05:30-07:00=10:51,07:00-08:00=08:27,08:00-10:00=06:55,10:00-11:00=07:36,11:00-15:00=09:30,15:00-18:00=06:55,18:00-19:00=08:27,19:00-21:00=09:30,21:00-23:00=10:51,23:00-24:20=12:40,24:20-26:00=15:00
+2026-08-08..2026-08-09 | 05:30-09:00=12:40,09:00-22:00=10:51,22:00-24:20=12:40,24:20-29:30=15:00
+2026-08-10..2026-08-14 | 05:30-07:00=12:40,07:00-08:00=10:51,08:00-11:00=09:30,11:00-15:00=10:51,15:00-19:00=09:30,19:00-22:00=10:51,22:00-24:20=12:40,24:20-26:00=15:00
+2026-08-15..2026-08-16 | 05:30-24:20=15:00,24:20-29:30=15:00
+2026-08-17..2026-08-21 | 05:30-07:00=12:40,07:00-08:00=10:51,08:00-11:00=09:30,11:00-15:00=10:51,15:00-19:00=09:30,19:00-22:00=10:51,22:00-24:20=12:40,24:20-26:00=15:00
+2026-08-22..2026-08-23 | 05:30-09:00=12:40,09:00-22:00=10:51,22:00-24:20=12:40,24:20-29:30=15:00
+2026-08-24..2026-08-28 | 05:30-06:00=10:51,06:00-07:00=07:36,07:00-11:00=06:20,11:00-14:00=08:27,14:00-19:00=06:55,19:00-21:00=07:36,21:00-22:00=09:30,22:00-24:20=10:51,24:20-26:00=15:00
+2026-08-29..2026-08-30 | 05:30-09:00=12:40,09:00-22:00=10:51,22:00-24:20=12:40,24:20-29:30=15:00
+2026-08-31..2026-08-31 | 05:30-06:00=10:51,06:00-07:00=07:36,07:00-11:00=06:20,11:00-14:00=08:27,14:00-19:00=06:55,19:00-21:00=07:36,21:00-22:00=09:30,22:00-24:20=10:51
+    `),
+    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    source: { type: "webpage+screenshot", url: "stasy.gr line-2 page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Red header screenshot confirmed this frequency table is M2's." },
+  },
+  "m3-main": {
+    dataStatus: "verified",
+    stopTimeOffsets: {
+      outbound: [0,2,4,6,8,10,12,14,17,20,22,24,26,27,29,31,33,35,37,39,40,42,44],
+      // Trunk-only inbound (Doukissis Plakentias -> Dimotiko Theatro), derived
+      // by re-basing the full airport-route inbound offsets below to start
+      // at Doukissis Plakentias = 0.
+      inbound:  [0,2,4,5,7,9,11,13,15,17,18,20,22,24,27,29,32,34,36,38,40,41,43],
+    },
+    mode: "headway",
+    overrides: parseOverrides(`
+2026-07-20..2026-07-24 | 05:30-06:00=10:09,06:00-07:00=07:12,07:00-08:00=05:35,08:00-10:00=05:17,10:00-11:00=05:35,11:00-15:00=07:12,15:00-19:00=06:17,19:00-20:00=06:43,20:00-21:00=07:12,21:00-22:00=07:46,22:00-23:00=08:26,23:00-25:00=09:13
+2026-07-25..2026-07-26 | 05:30-08:00=11:19,08:00-22:00=08:19,22:00-24:20=11:19,24:20-29:30=15:00
+2026-07-27..2026-07-31 | 05:30-06:00=10:09,06:00-07:00=07:12,07:00-11:00=05:35,11:00-15:00=07:12,15:00-19:00=06:17,19:00-20:00=06:43,20:00-21:00=07:12,21:00-22:00=07:46,22:00-23:00=08:26,23:00-25:00=09:17,25:00-26:00=15:00
+2026-08-01..2026-08-02 | 05:30-08:00=11:19,08:00-22:00=08:19,22:00-24:20=11:19,24:20-29:30=15:00
+2026-08-03..2026-08-07 | 05:30-06:00=10:09,06:00-07:00=07:12,07:00-10:00=06:43,10:00-11:00=08:26,11:00-14:00=09:13,14:00-16:00=08:26,16:00-19:00=07:46,19:00-21:00=08:26,21:00-22:00=09:13,22:00-24:20=10:09,25:00-26:00=15:00
+2026-08-08..2026-08-09 | 05:30-08:00=11:19,08:00-22:00=08:19,22:00-24:20=11:19,24:20-29:30=15:00
+2026-08-10..2026-08-14 | 05:30-06:00=10:09,06:00-10:00=08:26,10:00-15:00=10:09,15:00-22:00=09:13,22:00-24:20=11:19,25:00-26:00=15:00
+2026-08-15..2026-08-16 | 05:30-24:20=12:00
+2026-08-17..2026-08-21 | 05:30-06:00=10:09,06:00-10:00=08:26,10:00-15:00=10:09,15:00-22:00=09:13,22:00-24:20=11:19,25:00-26:00=15:00
+2026-08-22..2026-08-23 | 05:30-08:00=11:19,08:00-22:00=08:19,22:00-24:20=11:19,24:20-29:30=15:00
+2026-08-24..2026-08-28 | 05:30-06:00=10:09,06:00-07:00=07:12,07:00-11:00=05:35,11:00-15:00=07:12,15:00-19:00=06:17,19:00-20:00=06:43,20:00-21:00=07:12,21:00-22:00=07:46,22:00-23:00=08:26,23:00-25:00=09:17,25:00-26:00=15:00
+2026-08-29..2026-08-30 | 05:30-08:00=11:19,08:00-22:00=08:19,22:00-24:20=11:19,24:20-29:30=15:00
+2026-08-31..2026-08-31 | 05:30-06:00=10:09,06:00-07:00=07:12,07:00-11:00=05:35,11:00-15:00=07:12,15:00-19:00=06:17,19:00-20:00=06:43,20:00-21:00=07:12,21:00-22:00=07:46,22:00-23:00=08:26,23:00-25:00=09:17
+    `),
+    defaultBands: [{ from: 0, to: 1440, sec: 600 }],
+    source: { type: "webpage+screenshot", url: "stasy.gr line-3 page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Trunk (Dimotiko Theatro-Doukissis Plakentias) frequency only; airport extension is a separate route below." },
+  },
+  "m3-airport": {
+    dataStatus: "verified",
+    stopTimeOffsets: {
+      outbound: [0,2,4,6,8,10,12,14,17,20,22,24,26,27,29,31,33,35,37,39,40,42,44,50,52,58,63],
+      inbound:  [0,6,12,14,20,22,24,25,27,29,31,33,35,37,38,40,42,44,47,49,52,54,56,58,60,61,63],
+    },
+    mode: "headway",
+    overrides: [],
+    defaultBands: [{ from: 0, to: 1440, sec: 2160 }],
+    source: { type: "webpage+pdf", url: "stasy.gr line-3 page; airport-express PDFs", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "STASY states airport extension runs a flat 36' headway every day, all times — confirmed against the two uploaded explicit PDF timetables, whose trip numbers (331→332→333→334 repeating) are themselves ~36 min apart, so the flat headway is a faithful summary, not an approximation. The PDFs carry the full stop-by-stop explicit times if a truly trip-accurate schedule is wanted later." },
+  },
+  "tram-t6": {
+    dataStatus: "verified",
+    stopTimeOffsets: {
+      // Outbound includes "aigaiou" (index 7); inbound source table omits it
+      // entirely (see plan notes) — the value below (19) is INTERPOLATED
+      // between Agia Fotini(18) and Mpaknana(21), not from the source table.
+      outbound: [0,2,5,7,9,11,13,15,17,19,21,22,23,24,26,27,29,32,33],
+      inbound:  [0,2,5,7,9,10,12,13,15,16,18,19,21,23,24,27,29,32,35],
+    },
+    mode: "headway",
+    overrides: parseOverrides(`
+2026-07-30..2026-07-30 | 05:30-22:00=12:00,22:00-24:30=15:00
+2026-07-31..2026-07-31 | 05:30-22:00=12:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-01..2026-08-01 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-02..2026-08-02 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-03..2026-08-06 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-07..2026-08-07 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-08..2026-08-08 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-09..2026-08-09 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-10..2026-08-13 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-14..2026-08-14 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-15..2026-08-15 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-16..2026-08-16 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-17..2026-08-20 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-21..2026-08-21 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-22..2026-08-22 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-23..2026-08-23 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-24..2026-08-27 | 05:30-22:00=12:00,22:00-24:30=15:00
+2026-08-28..2026-08-28 | 05:30-22:00=12:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-29..2026-08-29 | 05:30-09:00=15:00,09:00-21:00=12:00,21:00-24:30=15:00,24:30-29:30=25:00
+2026-08-30..2026-08-30 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-31..2026-08-31 | 05:30-22:00=12:00,22:00-24:30=15:00
+    `),
+    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    source: { type: "webpage", url: "stasy.gr tram page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Shared T6/T7 frequency table; T6 differs from T7 only on 2026-08-29 09:00-21:00." },
+  },
+  "tram-t7": {
+    dataStatus: "partial",
+    stopTimeOffsets: {
+      // Outbound is real source data. Inbound in the source table follows a
+      // DIFFERENT physical routing near SEF/Neo Faliro (extra stops not on
+      // the outbound list — see plan notes, flagged for verification), so
+      // for v1 this is a symmetric approximation (total - reversed outbound)
+      // rather than the source's literal inbound values.
+      outbound: [0,2,4,5,7,8,9,11,12,13,14,15,17,18,20,21,23,25,26,28,29,31,32,32,33,35,36,37,39,40,42,44,46,47,49,51,54],
+      inbound:  null, // computed at load time as (54 - reversed outbound)
+    },
+    mode: "headway",
+    overrides: parseOverrides(`
+2026-07-30..2026-07-30 | 05:30-22:00=12:00,22:00-24:30=15:00
+2026-07-31..2026-07-31 | 05:30-22:00=12:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-01..2026-08-01 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-02..2026-08-02 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-03..2026-08-06 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-07..2026-08-07 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-08..2026-08-08 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-09..2026-08-09 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-10..2026-08-13 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-14..2026-08-14 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-15..2026-08-15 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-16..2026-08-16 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-17..2026-08-20 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-21..2026-08-21 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-22..2026-08-22 | 05:30-22:00=15:00,22:00-24:30=15:00,24:30-29:30=25:00
+2026-08-23..2026-08-23 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-24..2026-08-27 | 05:30-22:00=12:00,22:00-24:30=15:00
+2026-08-28..2026-08-28 | 05:30-22:00=12:00,22:00-24:30=15:00,24:30-25:40=25:00
+2026-08-29..2026-08-29 | 05:30-09:00=15:00,09:00-21:00=15:00,21:00-24:30=15:00,24:30-29:30=25:00
+2026-08-30..2026-08-30 | 05:30-22:00=15:00,22:00-24:30=15:00
+2026-08-31..2026-08-31 | 05:30-22:00=12:00,22:00-24:30=15:00
+    `),
+    defaultBands: [{ from: 0, to: 1440, sec: 900 }],
+    source: { type: "webpage", url: "stasy.gr tram page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "See dataStatus: inbound offsets are approximated, not the source's literal (differently-routed) values." },
+  },
+};
+
+// Fill in the tram-t7 approximated inbound offsets now that DUR/T exist.
+(function () {
+  const s = SCHEDULES["tram-t7"];
+  const total = s.stopTimeOffsets.outbound[s.stopTimeOffsets.outbound.length - 1];
+  s.stopTimeOffsets.inbound = s.stopTimeOffsets.outbound.slice().reverse().map(v => total - v);
+})();
+</script>
+
+<script id="app">
+/* =====================================================================
+   ENGINE — clock, trip resolution, position interpolation.
+   Position is a pure function of (simTimeMinutes, dateStr); nothing
+   here depends on elapsed frames, so scrubbing/fast-forward/live-sync
+   all just recompute from scratch each frame.
+   ===================================================================== */
+
+let DERIVED_INDEX = {};   // stationId -> [{lineId,lineName,color,routeId,stopIndex}]
+let ROUTE_GEO = {};       // routeId -> { stationXY:[[x,y]...], y, color, lineId, lineName }
+const DEPARTURE_CACHE = {};
+
+function buildDerivedIndex() {
+  const idx = {};
+  for (const line of Object.values(LINES)) {
+    for (const route of Object.values(line.routes)) {
+      route.stops.forEach((stationId, i) => {
+        (idx[stationId] = idx[stationId] || []).push({
+          lineId: line.id, lineName: line.name, color: line.color,
+          routeId: route.id, stopIndex: i,
+        });
+      });
+    }
+  }
+  return idx;
+}
+
+const LAYOUT = { xStart: 90, xScale: 12, laneGap: 150, laneY0: 90 };
+function computeRouteGeometry() {
+  const geo = {};
+  for (const line of Object.values(LINES)) {
+    for (const route of Object.values(line.routes)) {
+      const offsets = SCHEDULES[route.id].stopTimeOffsets.outbound;
+      const y = LAYOUT.laneY0 + route.lane * LAYOUT.laneGap;
+      const stationXY = offsets.map(o => [LAYOUT.xStart + o * LAYOUT.xScale, y]);
+      geo[route.id] = { stationXY, y, color: line.color, lineId: line.id, lineName: line.name, network: line.network };
+    }
+  }
+  return geo;
+}
+
+function dayTypeForDate(dateStr) {
+  const day = new Date(dateStr + 'T12:00:00').getDay();
+  if (day === 0) return 'sunday';
+  if (day === 6) return 'saturday';
+  return 'weekday';
+}
+
+function getActiveBands(routeId, dateStr) {
+  const sched = SCHEDULES[routeId];
+  const ov = sched.overrides.find(o => dateStr >= o.startDate && dateStr <= o.endDate);
+  return ov ? ov.bands : sched.defaultBands;
+}
+
+// Generates the day's departure start-times (minutes-of-day, may exceed
+// 1440 for past-midnight trips) for one route+direction+date, walking
+// band-by-band. Cached — cheap to regenerate but no need to.
+function generateDeparturesForDay(routeId, direction, dateStr) {
+  const key = routeId + '|' + direction + '|' + dateStr;
+  if (DEPARTURE_CACHE[key]) return DEPARTURE_CACHE[key];
+  const bands = getActiveBands(routeId, dateStr).slice().sort((a, b) => a.from - b.from);
+  const departures = [];
+  if (bands.length) {
+    let t = bands[0].from;
+    const dayEnd = Math.max(...bands.map(b => b.to));
+    let guard = 0;
+    while (t < dayEnd && guard++ < 2000) {
+      const band = bands.find(b => t >= b.from && t < b.to) || bands[bands.length - 1];
+      departures.push(t);
+      t += Math.max(band.sec, 30) / 60;
+    }
+  }
+  DEPARTURE_CACHE[key] = departures;
+  return departures;
+}
+
+function getActiveTrips(routeId, direction, simTimeMinutes, dateStr) {
+  const sched = SCHEDULES[routeId];
+  const offsets = sched.stopTimeOffsets[direction];
+  const total = offsets[offsets.length - 1];
+  let departures;
+  if (sched.mode === 'explicit') {
+    const dayType = dayTypeForDate(dateStr);
+    departures = ((sched.explicitDepartures || {})[dayType] || {})[direction] || [];
+    departures = departures.map(T);
+  } else {
+    departures = generateDeparturesForDay(routeId, direction, dateStr);
+  }
+  const active = [];
+  for (const start of departures) {
+    for (const t of [simTimeMinutes, simTimeMinutes + 1440]) {
+      if (t >= start && t <= start + total) {
+        active.push({ routeId, direction, start, elapsed: t - start, total });
+        break;
+      }
+    }
+  }
+  return active;
+}
+
+// Lerp position along a route's stop-to-stop geometry for a trip that is
+// `elapsed` minutes into its journey (per stopTimeOffsets for its
+// direction). Works for straight lane-placeholder geometry today and for
+// bent real geometry later without changes here.
+function positionForTrip(routeId, direction, elapsedMinutes) {
+  const sched = SCHEDULES[routeId];
+  const offsets = sched.stopTimeOffsets[direction];
+  const geo = ROUTE_GEO[routeId];
+  const n = offsets.length;
+  // stationXY is stored in OUTBOUND order; walk it forwards or backwards
+  // depending on direction so index i always means "i-th stop of this trip".
+  const xyAt = (i) => direction === 'outbound' ? geo.stationXY[i] : geo.stationXY[n - 1 - i];
+  let i = 0;
+  while (i < n - 2 && offsets[i + 1] < elapsedMinutes) i++;
+  const segStart = offsets[i], segEnd = offsets[i + 1] ?? offsets[i];
+  const frac = segEnd > segStart ? Math.max(0, Math.min(1, (elapsedMinutes - segStart) / (segEnd - segStart))) : 0;
+  const [x0, y0] = xyAt(i), [x1, y1] = xyAt(Math.min(i + 1, n - 1));
+  return [x0 + (x1 - x0) * frac, y0 + (y1 - y0) * frac, i, frac];
+}
+
+function getUpcomingDeparturesForStation(stationId, simTimeMinutes, dateStr, count) {
+  const entries = DERIVED_INDEX[stationId] || [];
+  const results = [];
+  for (const e of entries) {
+    const sched = SCHEDULES[e.routeId];
+    for (const direction of ['outbound', 'inbound']) {
+      const offsets = sched.stopTimeOffsets[direction];
+      const n = offsets.length;
+      const idxInDirection = direction === 'outbound' ? e.stopIndex : (n - 1 - e.stopIndex);
+      const stopOffset = offsets[idxInDirection];
+      let departures;
+      if (sched.mode === 'explicit') {
+        const dayType = dayTypeForDate(dateStr);
+        departures = (((sched.explicitDepartures || {})[dayType] || {})[direction] || []).map(T);
+      } else {
+        departures = generateDeparturesForDay(e.routeId, direction, dateStr);
+      }
+      for (const start of departures) {
+        const arrival = start + stopOffset;
+        for (const base of [-1440, 0, 1440]) {
+          const t = arrival + base;
+          if (t >= simTimeMinutes && t < simTimeMinutes + 1440) {
+            results.push({ lineName: e.lineName, color: e.color, direction, arrivalMin: t, minutesAway: t - simTimeMinutes });
+          }
+        }
+      }
+    }
+  }
+  results.sort((a, b) => a.minutesAway - b.minutesAway);
+  const seen = new Set(); const out = [];
+  for (const r of results) {
+    const key = r.lineName + '|' + r.direction + '|' + Math.round(r.arrivalMin);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
+function fmtTime(minutesOfDay) {
+  const m = ((Math.round(minutesOfDay) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60), mm = m % 60;
+  return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+function fmtEta(minutesAway) {
+  const m = Math.round(minutesAway);
+  if (m <= 0) return 'due';
+  if (m === 1) return '1 min';
+  return m + ' min';
+}
+
+/* =====================================================================
+   CLOCK
+   ===================================================================== */
+const DAY_TYPE_TO_DATE = { weekday: '2026-08-31', saturday: '2026-08-29', sunday: '2026-08-30' };
+const clock = {
+  mode: 'manual',        // 'manual' | 'live'
+  manualDate: DAY_TYPE_TO_DATE.saturday, // today, 2026-08-29
+  simTimeMinutes: 8 * 60,
+  speedMultiplier: 60,
+  playing: true,
+  lastFrameMs: null,
+};
+
+function nowAthens() {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Athens', hour12: false,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  const p = {};
+  for (const part of fmt.formatToParts(new Date())) p[part.type] = part.value;
+  return { dateStr: `${p.year}-${p.month}-${p.day}`, minutes: (+p.hour) * 60 + (+p.minute) + (+p.second) / 60 };
+}
+function currentDateStr() {
+  return clock.mode === 'live' ? nowAthens().dateStr : clock.manualDate;
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const svgNS = 'http://www.w3.org/2000/svg';
+let hiddenLines = new Set();
+const trainPool = {}; // stable trip key -> <g> element
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(svgNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function renderStaticMap() {
+  const routesLayer = document.getElementById('layer-routes');
+  const stationsLayer = document.getElementById('layer-stations');
+  routesLayer.innerHTML = '';
+  stationsLayer.innerHTML = '';
+
+  for (const line of Object.values(LINES)) {
+    for (const route of Object.values(line.routes)) {
+      const geo = ROUTE_GEO[route.id];
+      const pts = geo.stationXY.map(p => p.join(',')).join(' ');
+      el('polyline', {
+        points: pts, class: 'route-path', stroke: line.color,
+        'data-line': line.id, 'data-route': route.id,
+      }, routesLayer);
+
+      route.stops.forEach((stationId, i) => {
+        const [x, y] = geo.stationXY[i];
+        const isInterchange = (DERIVED_INDEX[stationId] || []).length > 1;
+        const isTerminal = i === 0 || i === route.stops.length - 1;
+        const g = el('g', { class: 'station-group', 'data-station': stationId, 'data-line': line.id }, stationsLayer);
+        el('circle', {
+          cx: x, cy: y, r: isInterchange ? 6 : 4,
+          class: 'station-circle' + (isInterchange ? ' interchange' : ''),
+          stroke: line.color,
+        }, g);
+        el('title', {}, g).textContent = STATIONS[stationId];
+        if (isInterchange || isTerminal) {
+          const t = el('text', {
+            x: x + 6, y: y - 8, class: 'station-label',
+            transform: `rotate(-30 ${x + 6} ${y - 8})`,
+          }, g);
+          t.textContent = STATIONS[stationId];
+        }
+      });
+    }
+  }
+}
+
+function lineDataStatus(line) {
+  const statuses = Object.values(line.routes).map(r => SCHEDULES[r.id].dataStatus);
+  if (statuses.includes('placeholder')) return 'placeholder';
+  if (statuses.includes('partial')) return 'partial';
+  return 'verified';
+}
+
+function renderLegend() {
+  const container = document.getElementById('legend');
+  container.innerHTML = '';
+  const byNetwork = {};
+  for (const line of Object.values(LINES)) (byNetwork[line.network] = byNetwork[line.network] || []).push(line);
+
+  const NETWORK_LABELS = { metro: 'Metro', tram: 'Tram', rail: 'Suburban Rail', intercity: 'Hellenic Train' };
+  for (const [network, lines] of Object.entries(byNetwork)) {
+    const netDiv = el_html('div', 'legend-network');
+    const head = el_html('div', 'legend-network-head');
+    head.textContent = NETWORK_LABELS[network] || network;
+    netDiv.appendChild(head);
+    for (const line of lines) {
+      const row = el_html('div', 'legend-line' + (hiddenLines.has(line.id) ? ' hidden-line' : ''));
+      row.dataset.lineId = line.id;
+      const sw = el_html('span', 'legend-swatch'); sw.style.background = line.color;
+      const label = document.createElement('span'); label.textContent = line.name;
+      const badge = el_html('span', 'data-badge ' + lineDataStatus(line));
+      badge.textContent = lineDataStatus(line);
+      row.append(sw, label, badge);
+      row.addEventListener('click', () => {
+        hiddenLines.has(line.id) ? hiddenLines.delete(line.id) : hiddenLines.add(line.id);
+        applyLineVisibility();
+        renderLegend();
+      });
+      netDiv.appendChild(row);
+    }
+    container.appendChild(netDiv);
+  }
+
+  const soon = el_html('div', 'coming-soon');
+  soon.textContent = 'Proastiakos (suburban rail) & Hellenic Train (intercity) — awaiting real schedule data.';
+  container.appendChild(soon);
+}
+function el_html(tag, cls) { const e = document.createElement(tag); e.className = cls; return e; }
+
+function applyLineVisibility() {
+  document.querySelectorAll('[data-line]').forEach(node => {
+    node.style.display = hiddenLines.has(node.getAttribute('data-line')) ? 'none' : '';
+  });
+}
+
+function renderStationPanel(stationId) {
+  const panel = document.getElementById('station-panel');
+  const entries = DERIVED_INDEX[stationId] || [];
+  const uniqueLines = [...new Map(entries.map(e => [e.lineId, e])).values()];
+  const dateStr = currentDateStr();
+  const upcoming = getUpcomingDeparturesForStation(stationId, clock.simTimeMinutes, dateStr, 6);
+  panel.innerHTML = '';
+  const name = el_html('div', 'station-name'); name.textContent = STATIONS[stationId];
+  panel.appendChild(name);
+  for (const l of uniqueLines) {
+    const chip = el_html('span', 'chip'); chip.style.background = l.color; chip.textContent = l.lineName;
+    panel.appendChild(chip);
+  }
+  const table = document.createElement('table');
+  if (!upcoming.length) {
+    const hint = el_html('div', 'empty-hint'); hint.textContent = 'No departures found for the current time/date.';
+    panel.appendChild(hint);
+  } else {
+    for (const u of upcoming) {
+      const tr = document.createElement('tr');
+      const tdLine = document.createElement('td'); tdLine.style.color = u.color; tdLine.textContent = u.lineName + ' (' + u.direction + ')';
+      const tdEta = document.createElement('td'); tdEta.style.textAlign = 'right'; tdEta.textContent = fmtTime(u.arrivalMin) + ' · ' + fmtEta(u.minutesAway);
+      tr.append(tdLine, tdEta);
+      table.appendChild(tr);
+    }
+    panel.appendChild(table);
+  }
+}
+
+const tooltip = document.getElementById('tooltip');
+function showTooltip(x, y, html) {
+  tooltip.innerHTML = html;
+  tooltip.style.left = (x + 14) + 'px';
+  tooltip.style.top = (y + 14) + 'px';
+  tooltip.hidden = false;
+}
+function hideTooltip() { tooltip.hidden = true; }
+
+function renderFrame() {
+  document.getElementById('time-readout').textContent = fmtTime(clock.simTimeMinutes);
+  const scrub = document.getElementById('scrub');
+  if (!scrub.matches(':active')) scrub.value = Math.round(clock.simTimeMinutes);
+
+  const dateStr = currentDateStr();
+  const trainsLayer = document.getElementById('layer-trains');
+  const seenKeys = new Set();
+
+  for (const line of Object.values(LINES)) {
+    if (hiddenLines.has(line.id)) continue;
+    for (const route of Object.values(line.routes)) {
+      for (const direction of ['outbound', 'inbound']) {
+        const trips = getActiveTrips(route.id, direction, clock.simTimeMinutes, dateStr);
+        for (const trip of trips) {
+          const key = route.id + '|' + direction + '|' + trip.start;
+          seenKeys.add(key);
+          const [x, y] = positionForTrip(route.id, direction, trip.elapsed);
+          let g = trainPool[key];
+          if (!g) {
+            g = el('g', { class: 'train-group', 'data-line': line.id }, trainsLayer);
+            const shape = el('rect', {
+              width: 16, height: 9, rx: 4.5, x: -8, y: -4.5,
+              class: 'train', stroke: line.color,
+            }, g);
+            g.addEventListener('mousemove', (ev) => {
+              const pct = Math.round((trip.elapsed / trip.total) * 100);
+              showTooltip(ev.clientX, ev.clientY,
+                `<b>${line.name}</b> (${direction})<br>${Math.round(trip.elapsed)} / ${trip.total} min into trip (${pct}%)`);
+            });
+            g.addEventListener('mouseleave', hideTooltip);
+            trainPool[key] = g;
+          }
+          g.setAttribute('data-line', line.id);
+          g.style.display = '';
+          g.setAttribute('transform', `translate(${x},${y})`);
+        }
+      }
+    }
+  }
+  for (const key of Object.keys(trainPool)) {
+    if (!seenKeys.has(key)) trainPool[key].style.display = 'none';
+  }
+}
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+function wireUI() {
+  document.getElementById('layer-stations').addEventListener('click', (ev) => {
+    const g = ev.target.closest('.station-group');
+    if (!g) return;
+    renderStationPanel(g.getAttribute('data-station'));
+  });
+
+  const playPause = document.getElementById('play-pause');
+  playPause.addEventListener('click', () => {
+    clock.playing = !clock.playing;
+    playPause.textContent = clock.playing ? 'Pause' : 'Play';
+  });
+
+  document.getElementById('speed-select').addEventListener('change', (ev) => {
+    clock.speedMultiplier = Number(ev.target.value);
+  });
+
+  const scrub = document.getElementById('scrub');
+  scrub.addEventListener('input', (ev) => {
+    if (clock.mode === 'live') exitLiveMode();
+    clock.simTimeMinutes = Number(ev.target.value);
+  });
+
+  const dayTypeSelect = document.getElementById('day-type-select');
+  dayTypeSelect.value = 'saturday';
+  dayTypeSelect.addEventListener('change', (ev) => {
+    clock.manualDate = DAY_TYPE_TO_DATE[ev.target.value];
+  });
+
+  const liveToggle = document.getElementById('live-toggle');
+  liveToggle.addEventListener('click', () => {
+    if (clock.mode === 'live') exitLiveMode();
+    else enterLiveMode();
+  });
+
+  function enterLiveMode() {
+    clock.mode = 'live';
+    liveToggle.textContent = 'Exit Live';
+    liveToggle.classList.add('active');
+    scrub.disabled = true;
+    dayTypeSelect.disabled = true;
+    document.getElementById('speed-select').disabled = true;
+    playPause.disabled = true;
+  }
+  function exitLiveMode() {
+    clock.mode = 'manual';
+    liveToggle.textContent = 'Go Live';
+    liveToggle.classList.remove('active');
+    scrub.disabled = false;
+    dayTypeSelect.disabled = false;
+    document.getElementById('speed-select').disabled = false;
+    playPause.disabled = false;
+  }
+}
+
+/* =====================================================================
+   BOOTSTRAP
+   ===================================================================== */
+function init() {
+  DERIVED_INDEX = buildDerivedIndex();
+  ROUTE_GEO = computeRouteGeometry();
+  renderStaticMap();
+  renderLegend();
+  applyLineVisibility();
+  wireUI();
+  requestAnimationFrame(tick);
+}
+
+function tick(nowMs) {
+  if (clock.lastFrameMs == null) clock.lastFrameMs = nowMs;
+  const deltaMs = Math.min(nowMs - clock.lastFrameMs, 250); // clamp huge gaps (tab backgrounded)
+  clock.lastFrameMs = nowMs;
+  if (clock.mode === 'live') {
+    clock.simTimeMinutes = nowAthens().minutes;
+  } else if (clock.playing) {
+    clock.simTimeMinutes = (clock.simTimeMinutes + (deltaMs / 60000) * clock.speedMultiplier) % 1440;
+  }
+  renderFrame();
+  requestAnimationFrame(tick);
+}
+
+init();
+</script>
+</body>
+</html>
