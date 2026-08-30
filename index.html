@@ -66,6 +66,7 @@
   .data-badge.verified { background: #1f6b3a; color: #cdf0d8; }
   .data-badge.partial { background: #6b5a1f; color: #f0e6cd; }
   .data-badge.placeholder { background: #6b1f1f; color: #f0cdcd; }
+  .data-badge.static { background: #333; color: #aaa; }
 
   .coming-soon { font-size: 12px; color: var(--text-dim); padding: 4px 0 4px 2px; }
 
@@ -339,6 +340,132 @@ const STATIONS = {
   plateia_esperidon: { name: "Plateia Esperidon", x: 666.1, y: 6757.1 },
   kolymvitirio: { name: "Kolymvitirio", x: 699.6, y: 6814.3 },
   asklipieio_voulas: { name: "Asklipieio Voulas", x: 750, y: 6900 },
+
+  // ---- Rest of Greece (2026-08-29 extraction pass) ----
+  // Real coordinates from the same Figma file/extraction as the Athens
+  // stations above, covering lines that have no SCHEDULES entry yet (no
+  // real timetable data exists for them — see LINES below). See
+  // rest-of-greece-data.js in the session scratchpad for full per-line
+  // confidence notes and id-collision decisions (several names collide
+  // with an existing Athens station that is a DIFFERENT real place —
+  // e.g. this "Larissa" is the Thessaly city, not M2's Larissa Station —
+  // and were deliberately kept as separate ids rather than merged).
+  florina: { name: "Florina", x: -4304, y: 432 },
+  mesonisi: { name: "Mesonisi", x: -4119.4, y: 461 },
+  sitaria: { name: "Sitaria", x: -3987.4, y: 461 },
+  vevi: { name: "Vevi", x: -3875.4, y: 461 },
+  klidi: { name: "Klidi", x: -3777.4, y: 461 },
+  ksino_nero: { name: "Ksino Nero", x: -3679.4, y: 461 },
+  amynteo: { name: "Amynteo", x: -3535.4, y: 461 },
+  agios_panteleimonas: { name: "Agios Panteleimonas", x: -3402.4, y: 461 },
+  arnissa: { name: "Arnissa", x: -3185.4, y: 461 },
+  agras: { name: "Agras", x: -3063.4, y: 461 },
+  edessa: { name: "Edessa", x: -2953.4, y: 461 },
+  skidra: { name: "Skidra", x: -2834.4, y: 461 },
+  petrea: { name: "Petrea", x: -2722.4, y: 461 },
+  episkopi: { name: "Episkopi", x: -2609.4, y: 461 },
+  naousa: { name: "Naousa", x: -2482.4, y: 461 },
+  veria: { name: "Veria", x: -2360.4, y: 461 },
+  mesi: { name: "Mesi", x: -2256.4, y: 461 },
+  kouloura: { name: "Kouloura", x: -2154.4, y: 461 },
+  kefaloxori: { name: "Kefaloxori", x: -1870.4, y: 461 },
+  loutros: { name: "Loutros", x: -1732.4, y: 461 },
+  alexandria: { name: "Alexandria", x: -1610.4, y: 461 },
+  lianovergi: { name: "Lianovergi", x: -1466.4, y: 461 },
+  plati: { name: "Plati", x: -1110, y: 409 },
+  adendro: { name: "Adendro", x: -740, y: 409 },
+  neos_sidirodromikos_stathmos: { name: "Thessaloniki New Railway Station", x: -475, y: 371 },
+  dimokratias: { name: "Dimokratias", x: -215, y: 417 },
+  venizelou: { name: "Venizelou", x: -63, y: 417 },
+  agia_sofia_thessaloniki: { name: "Agia Sofia", x: 89, y: 417 },
+  sintrivani: { name: "Sintrivani", x: 241, y: 417 },
+  panepistimio_thessaloniki: { name: "Panepistimio", x: 389, y: 417 },
+  "25is_martiou": { name: "25is Martiou", x: 623, y: 429 },
+  voulgari: { name: "Voulgari", x: 824, y: 429 },
+  nea_elvetia: { name: "Nea Elvetia", x: 1152, y: 429 },
+  nomarchia: { name: "Nomarchia", x: 601, y: 527 },
+  kalamaria: { name: "Kalamaria", x: 744, y: 527 },
+  aretsou: { name: "Aretsou", x: 884, y: 527 },
+  nea_krini: { name: "Nea Krini", x: 1010, y: 527 },
+  mikra: { name: "Mikra", x: 1171, y: 527 },
+  aiginio: { name: "Aiginio", x: -1222, y: 551.5 },
+  korinos: { name: "Korinos", x: -1222, y: 643.5 },
+  katerini: { name: "Katerini", x: -1222, y: 788.5 },
+  litoxoro: { name: "Litoxoro", x: -1222, y: 933.5 },
+  leptokaria: { name: "Leptokaria", x: -1222, y: 1078.5 },
+  neoi_poroi: { name: "Neoi Poroi", x: -1222, y: 1223.5 },
+  rapsani: { name: "Rapsani", x: -1222, y: 1368.5 },
+  larissa_city: { name: "Larissa", x: -1206, y: 1472 },
+  orfana: { name: "Orfana", x: -1222, y: 1593.5 },
+  kypseli: { name: "Kypseli", x: -1011.5, y: 1508 },
+  armenio: { name: "Armenio", x: -605, y: 1508 },
+  stefanovikio: { name: "Stefanovikio", x: -208, y: 1508 },
+  velestino: { name: "Velestino", x: 214, y: 1508 },
+  volos: { name: "Volos", x: 394, y: 1800 },
+  kalampaka: { name: "Kalampaka", x: -2219, y: 1582 },
+  trikala: { name: "Trikala", x: -1959, y: 1545 },
+  magoulia_karditsas: { name: "Magoulia Karditsas", x: -1832, y: 1528 },
+  fanari: { name: "Fanari", x: -1705, y: 1545 },
+  karditsa: { name: "Karditsa", x: -1578, y: 1545 },
+  sofades: { name: "Sofades", x: -1451, y: 1545 },
+  paleofarsalos: { name: "Paleofarsalos", x: -1241, y: 1749 },
+  domokos: { name: "Domokos", x: -1359, y: 1796.5 },
+  agie: { name: "Agie", x: -1324, y: 1874.5 },
+  kalivia: { name: "Kalivia", x: -1050, y: 1850 },
+  revenia: { name: "Revenia", x: -945, y: 1850 },
+  pagrati: { name: "Pagrati", x: -831.5, y: 1850 },
+  lamia: { name: "Lamia", x: -718, y: 1850 },
+  roditsa: { name: "Roditsa", x: -613.5, y: 1850 },
+  megali_vrisi: { name: "Megali Vrisi", x: -518, y: 1850 },
+  agia_marina_mainline: { name: "Agia Marina", x: -409, y: 1850 },
+  vasiliki: { name: "Vasiliki", x: -281.5, y: 1850 },
+  mousiko_scholeio_lamias: { name: "Mousiko Scholeio Lamias", x: -1167.5, y: 1812 },
+  stilida: { name: "Stilida", x: -210, y: 1935 },
+  lianokladi: { name: "Lianokladi", x: -1212, y: 1962 },
+  gorgopotamos: { name: "Gorgopotamos", x: -1219, y: 2025.5 },
+  mpalos: { name: "Mpalos", x: -1219, y: 2110.5 },
+  lilea: { name: "Lilea", x: -1219, y: 2210.5 },
+  molos: { name: "Molos", x: -1119, y: 2479 },
+  tithorea: { name: "Tithorea", x: -589, y: 2764 },
+  kifissos: { name: "Kifissos", x: -422, y: 2897 },
+  papori: { name: "Papori", x: -422, y: 2964 },
+  davlia: { name: "Davlia", x: -422, y: 3015 },
+  xaironia: { name: "Xaironia", x: -422, y: 3067 },
+  livadia: { name: "Livadia", x: -419, y: 3111 },
+  alalkomenes: { name: "Alalkomenes", x: -422, y: 3170 },
+  ipsilantis: { name: "Ipsilantis", x: -422, y: 3237 },
+  aliartos: { name: "Aliartos", x: -310, y: 3294 },
+  thiva: { name: "Thiva", x: -200, y: 3294 },
+  tanagra: { name: "Tanagra", x: -41.5, y: 3300 },
+  dilesi: { name: "Dilesi", x: 117.8, y: 3424 },
+  oinoi: { name: "Oinoi", x: 146, y: 3468 },
+  oinofita: { name: "Oinofita", x: 108.8, y: 3527 },
+  agios_thomas: { name: "Agios Thomas", x: 108.8, y: 3598 },
+  avlonas: { name: "Avlonas", x: 108.8, y: 3682 },
+  sfendali: { name: "Sfendali", x: 108.8, y: 3769 },
+  afidnes: { name: "Afidnes", x: 108.8, y: 3857 },
+  agios_stefanos: { name: "Agios Stefanos", x: 108.8, y: 3945 },
+  dekelia: { name: "Dekelia", x: 108.8, y: 4033 },
+  agios_georgios: { name: "Agios Georgios", x: 255, y: 3299 },
+  kaloxori_pentexi: { name: "Kaloxori-Pentexi", x: 502, y: 3299 },
+  avlida: { name: "Avlida", x: 748, y: 3299 },
+  xalkida: { name: "Xalkida", x: 822, y: 2978 },
+  ano_liosia: { name: "Ano Liosia", x: -388, y: 4306 },
+  ska: { name: "SKA", x: -5, y: 4309 },
+  metamorfosi: { name: "Metamorfosi", x: 140, y: 4310 },
+  irakleio_proastiakos: { name: "Irakleio", x: 253, y: 4310 },
+  paradissos: { name: "Paradissos", x: 714, y: 4312 },
+  kiato: { name: "Kiato", x: -2355, y: 4918 },
+  zevgolatio: { name: "Zevgolatio", x: -2233, y: 4918 },
+  korinthos: { name: "Korinthos", x: -2028, y: 4918 },
+  agioi_theodoroi: { name: "Agioi Theodoroi", x: -1823, y: 4918 },
+  megara: { name: "Megara", x: -1618, y: 4918 },
+  nea_peramos: { name: "Nea Peramos", x: -1413, y: 4918 },
+  magoula: { name: "Magoula", x: -1208, y: 4918 },
+  aspropirgos: { name: "Aspropirgos", x: -1050.6, y: 4918 },
+  zefiri: { name: "Zefiri", x: -213, y: 4382 },
+  kato_axarnes: { name: "Kato Axarnes", x: 127, y: 4411 },
+  pyrgos_vassilis: { name: "Pyrgos Vassilis", x: 127.3, y: 4503 },
 };
 
 // ---- lines & routes ----
@@ -359,6 +486,46 @@ const LINES = {
   tram: { id: "tram", network: "tram", name: "Tram", color: "#F2A900", routes: {
     "tram-t6": { id: "tram-t6", lane: 3, stops: ["syntagma","zappeio","l_vouliagmenis","syngrou_fix","kasomouli","neos_kosmos","mpaknana","aigaiou","agia_fotini","megalou_alexandrou","agia_paraskevi_tram","midias_mykalis","evangeliki_scholi","achilleos","amfitheas","panagitsa","mouson","edem","pikrodafni"] },
     "tram-t7": { id: "tram-t7", lane: 4, stops: ["akti_poseidonos","agia_triada","plateia_ippodameias","syntagmatos_34","androutsou","skylitsi","sef","neo_faliro","moschato","kallithea","tzitzifies","delta_falirou","agia_skepi","trokantero","parko_floisvou","floisvos","batis","edem","pikrodafni","marina_alimou","kalamaki","zefyros","loutra_alimou","elliniko","agiou_kosma_1","agiou_kosma_2","agios_alexandros","ellinon_olympionikon","kentro_istioploias","plateia_vergoti","paralia_glyfadas","palaio_dimarcheio","plateia_katraki","aggelou_metaxa","plateia_esperidon","kolymvitirio","asklipieio_voulas"] }
+  }},
+
+  // ---- Rest of Greece: no SCHEDULES entry for any route below — no real
+  // timetable data exists for them yet, so they render as real-shaped,
+  // correctly-connected, but non-animated (no trains) lines. See
+  // rest-of-greece-data.js in the session scratchpad for full per-line
+  // confidence/caveat notes (a few connections between branches are
+  // inferred rather than confirmed by an explicit source vector).
+  thessaloniki_florina: { id: "thessaloniki_florina", network: "rail", name: "Thessaloniki–Florina Intercity Line", color: "#F5A623", routes: {
+    "thessaloniki-florina-main": { id: "thessaloniki-florina-main", stops: ["florina","mesonisi","sitaria","vevi","klidi","ksino_nero","amynteo","agios_panteleimonas","arnissa","agras","edessa","skidra","petrea","episkopi","naousa","veria","mesi","kouloura","kefaloxori","loutros","alexandria","lianovergi","plati","adendro","neos_sidirodromikos_stathmos"] }
+  }},
+  thessaloniki_m1: { id: "thessaloniki_m1", network: "metro", name: "Thessaloniki Metro Line 1", color: "#E5231B", routes: {
+    "thessaloniki-m1-main": { id: "thessaloniki-m1-main", stops: ["neos_sidirodromikos_stathmos","dimokratias","venizelou","agia_sofia_thessaloniki","sintrivani","panepistimio_thessaloniki","25is_martiou","voulgari","nea_elvetia"] }
+  }},
+  thessaloniki_m1_kalamaria: { id: "thessaloniki_m1_kalamaria", network: "metro", name: "Thessaloniki Metro Kalamaria Extension", color: "#1F4FD8", routes: {
+    "thessaloniki-m1-kalamaria": { id: "thessaloniki-m1-kalamaria", stops: ["voulgari","nomarchia","kalamaria","aretsou","nea_krini","mikra"] }
+  }},
+  katerini_larissa: { id: "katerini_larissa", network: "rail", name: "Katerini–Larissa Trunk (Pieria Corridor)", color: "#4FC3F7", routes: {
+    "katerini-larissa-main": { id: "katerini-larissa-main", stops: ["aiginio","korinos","katerini","litoxoro","leptokaria","neoi_poroi","rapsani","larissa_city","orfana"] }
+  }},
+  volos_branch: { id: "volos_branch", network: "rail", name: "Volos Branch", color: "#9AA5AD", routes: {
+    "volos-branch-main": { id: "volos-branch-main", stops: ["larissa_city","kypseli","armenio","stefanovikio","velestino","volos"] }
+  }},
+  thessaly_branch: { id: "thessaly_branch", network: "rail", name: "Kalampaka–Trikala–Karditsa Branch", color: "#A69C94", routes: {
+    "thessaly-branch-main": { id: "thessaly-branch-main", stops: ["kalampaka","trikala","magoulia_karditsas","fanari","karditsa","sofades","paleofarsalos"] }
+  }},
+  athens_thessaloniki_mainline: { id: "athens_thessaloniki_mainline", network: "rail", name: "Athens–Thessaloniki Mainline (Lamia–Livadia–Thiva corridor)", color: "#8A8F98", routes: {
+    "athens-thessaloniki-mainline-main": { id: "athens-thessaloniki-mainline-main", stops: ["paleofarsalos","domokos","agie","kalivia","revenia","pagrati","lamia","roditsa","megali_vrisi","agia_marina_mainline","vasiliki","mousiko_scholeio_lamias","stilida","lianokladi","gorgopotamos","mpalos","lilea","molos","tithorea","kifissos","papori","davlia","xaironia","livadia","alalkomenes","ipsilantis","aliartos","thiva","tanagra","dilesi","oinoi","oinofita","agios_thomas","avlonas","sfendali","afidnes","agios_stefanos","dekelia"] }
+  }},
+  chalkida_branch: { id: "chalkida_branch", network: "rail", name: "Chalkida (Evia) Branch", color: "#2E9E5B", routes: {
+    "chalkida-branch-main": { id: "chalkida-branch-main", stops: ["oinoi","agios_georgios","kaloxori_pentexi","avlida","xalkida"] }
+  }},
+  proastiakos_north: { id: "proastiakos_north", network: "suburban", name: "Proastiakos Northern Corridor (SKA)", color: "#7B4FA0", routes: {
+    "proastiakos-north-main": { id: "proastiakos-north-main", stops: ["ano_liosia","ska","metamorfosi","irakleio_proastiakos","neratziotissa","paradissos","doukissis_plakentias"] }
+  }},
+  kiato_corinth: { id: "kiato_corinth", network: "suburban", name: "Kiato–Corinth Branch", color: "#4A7FBF", routes: {
+    "kiato-corinth-main": { id: "kiato-corinth-main", stops: ["kiato","zevgolatio","korinthos","agioi_theodoroi","megara","nea_peramos","magoula","aspropirgos"] }
+  }},
+  zefiri_spur: { id: "zefiri_spur", network: "suburban", name: "Zefiri–Kato Axarnes–Pyrgos Vassilis Spur", color: "#BFC4C7", routes: {
+    "zefiri-spur-main": { id: "zefiri-spur-main", stops: ["zefiri","kato_axarnes","pyrgos_vassilis"] }
   }},
 };
 
@@ -644,7 +811,7 @@ function getActiveBands(routeId, dateStr) {
 // generating departures outside service hours regardless of this.
 function isRouteOperatingNow(routeId, simTimeMinutes, dateStr) {
   const sched = SCHEDULES[routeId];
-  if (sched.mode === 'explicit') return true;
+  if (!sched || sched.mode === 'explicit') return true; // no schedule yet = no "closed" concept
   const bands = getActiveBands(routeId, dateStr);
   for (const b of bands) {
     if ((simTimeMinutes >= b.from && simTimeMinutes < b.to) ||
@@ -767,6 +934,7 @@ function getUpcomingDeparturesForStation(stationId, simTimeMinutes, dateStr, cou
   const results = [];
   for (const e of entries) {
     const sched = SCHEDULES[e.routeId];
+    if (!sched) continue; // no real timetable data for this route yet
     for (const direction of ['outbound', 'inbound']) {
       const offsets = sched.stopTimeOffsets[direction];
       const n = offsets.length;
@@ -894,9 +1062,10 @@ function renderStaticMap() {
 }
 
 function lineDataStatus(line) {
-  const statuses = Object.values(line.routes).map(r => SCHEDULES[r.id].dataStatus);
+  const statuses = Object.values(line.routes).map(r => SCHEDULES[r.id] ? SCHEDULES[r.id].dataStatus : 'static');
   if (statuses.includes('placeholder')) return 'placeholder';
   if (statuses.includes('partial')) return 'partial';
+  if (statuses.every(s => s === 'static')) return 'static';
   return 'verified';
 }
 
@@ -908,7 +1077,7 @@ function renderLegend() {
   const byNetwork = {};
   for (const line of Object.values(LINES)) (byNetwork[line.network] = byNetwork[line.network] || []).push(line);
 
-  const NETWORK_LABELS = { metro: 'Metro', tram: 'Tram', rail: 'Suburban Rail', intercity: 'Hellenic Train' };
+  const NETWORK_LABELS = { metro: 'Metro', tram: 'Tram', suburban: 'Suburban Rail (Proastiakos)', rail: 'Intercity / Regional Rail' };
   for (const [network, lines] of Object.entries(byNetwork)) {
     const netDiv = el_html('div', 'legend-network');
     const head = el_html('div', 'legend-network-head');
@@ -936,7 +1105,7 @@ function renderLegend() {
   }
 
   const soon = el_html('div', 'coming-soon');
-  soon.textContent = 'Proastiakos (suburban rail) & Hellenic Train (intercity) — awaiting real schedule data.';
+  soon.textContent = 'Lines badged "static" have real, correctly-shaped geometry but no timetable data yet — no trains animate on them until a real schedule is added.';
   container.appendChild(soon);
 }
 function el_html(tag, cls) { const e = document.createElement(tag); e.className = cls; return e; }
@@ -999,6 +1168,7 @@ function renderFrame() {
     if (statusEl) statusEl.textContent = isLineOperatingNow(line, clock.simTimeMinutes, dateStr) ? '' : 'closed now';
     if (hiddenLines.has(line.id)) continue;
     for (const route of Object.values(line.routes)) {
+      if (!SCHEDULES[route.id]) continue; // no real timetable data yet — static line, no trains to animate
       for (const direction of ['outbound', 'inbound']) {
         const trips = getActiveTrips(route.id, direction, clock.simTimeMinutes, dateStr);
         for (const trip of trips) {
@@ -1055,9 +1225,11 @@ function renderFrame() {
 let panZoom = { x: 0, y: 0, w: 980, h: 900 };
 let baseExtent = { x: 0, y: 0, w: 980, h: 900 };
 
-function computeContentExtent() {
+function computeExtentForRoutes(routeIds) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const geo of Object.values(ROUTE_GEO)) {
+  for (const id of routeIds) {
+    const geo = ROUTE_GEO[id];
+    if (!geo) continue;
     for (const [x, y] of geo.points) {
       minX = Math.min(minX, x); minY = Math.min(minY, y);
       maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
@@ -1067,6 +1239,13 @@ function computeContentExtent() {
   const pad = 60;
   return { x: minX - pad, y: minY - pad, w: (maxX - minX) + pad * 2, h: (maxY - minY) + pad * 2 };
 }
+function computeContentExtent() { return computeExtentForRoutes(Object.keys(ROUTE_GEO)); }
+// The map now spans the whole of Greece, but only the Athens lines have
+// real animated schedules — default the view there (where "the trains"
+// actually are) rather than fitting the entire country and shrinking
+// Athens to a speck. Zooming/panning out still reaches everything else.
+const ATHENS_ROUTE_IDS = ['m1-main', 'm2-main', 'm3-main', 'm3-airport', 'tram-t6', 'tram-t7'];
+let maxZoomOutExtent = { x: 0, y: 0, w: 980, h: 900 };
 
 function applyViewBox() {
   document.getElementById('map').setAttribute('viewBox', `${panZoom.x} ${panZoom.y} ${panZoom.w} ${panZoom.h}`);
@@ -1078,7 +1257,7 @@ function zoomAt(clientX, clientY, factor) {
   const px = (clientX - rect.left) / rect.width, py = (clientY - rect.top) / rect.height;
   const focalX = panZoom.x + px * panZoom.w, focalY = panZoom.y + py * panZoom.h;
   let newW = panZoom.w * factor;
-  newW = Math.max(baseExtent.w / 14, Math.min(baseExtent.w * 3, newW));
+  newW = Math.max(baseExtent.w / 14, Math.min(maxZoomOutExtent.w * 1.15, newW));
   const applied = newW / panZoom.w;
   const newH = panZoom.h * applied;
   panZoom = { x: focalX - px * newW, y: focalY - py * newH, w: newW, h: newH };
@@ -1086,7 +1265,8 @@ function zoomAt(clientX, clientY, factor) {
 }
 
 function setupPanZoom() {
-  baseExtent = computeContentExtent();
+  baseExtent = computeExtentForRoutes(ATHENS_ROUTE_IDS);
+  maxZoomOutExtent = computeContentExtent();
   panZoom = { ...baseExtent };
   applyViewBox();
 
