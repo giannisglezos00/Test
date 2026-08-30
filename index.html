@@ -327,6 +327,11 @@ const STATIONS = {
   kalamaki: { name: "Kalamaki", x: 330.4, y: 6185.7 },
   zefyros: { name: "Zefyros", x: 363.9, y: 6242.9 },
   loutra_alimou: { name: "Loutra Alimou", x: 380.7, y: 6271.4 },
+  // Helliniko: a real station, DISTINCT from Metro M2's "Elliniko"
+  // (confirmed by user 2026-08-30 — this app previously wrongly reused
+  // the elliniko id for Tram T7's path here). Placeholder coordinate near
+  // where the old shared point was, pending the precise re-extraction.
+  helliniko: { name: "Helliniko", x: 385, y: 6280 },
   agiou_kosma_1: { name: "1st Agiou Kosma", x: 397.5, y: 6300 },
   agiou_kosma_2: { name: "2nd Agiou Kosma", x: 431.1, y: 6357.1 },
   agios_alexandros: { name: "Agios Alexandros", x: 447.9, y: 6385.7 },
@@ -483,9 +488,19 @@ const LINES = {
     "m3-main": { id: "m3-main", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias"] },
     "m3-airport": { id: "m3-airport", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"] }
   }},
-  tram: { id: "tram", network: "tram", name: "Tram", color: "#F2A900", routes: {
-    "tram-t6": { id: "tram-t6", lane: 3, stops: ["syntagma","zappeio","l_vouliagmenis","syngrou_fix","kasomouli","neos_kosmos","mpaknana","aigaiou","agia_fotini","megalou_alexandrou","agia_paraskevi_tram","midias_mykalis","evangeliki_scholi","achilleos","amfitheas","panagitsa","mouson","edem","pikrodafni"] },
-    "tram-t7": { id: "tram-t7", lane: 4, stops: ["akti_poseidonos","agia_triada","plateia_ippodameias","syntagmatos_34","androutsou","skylitsi","sef","neo_faliro","moschato","kallithea","tzitzifies","delta_falirou","agia_skepi","trokantero","parko_floisvou","floisvos","batis","edem","pikrodafni","marina_alimou","kalamaki","zefyros","loutra_alimou","elliniko","agiou_kosma_1","agiou_kosma_2","agios_alexandros","ellinon_olympionikon","kentro_istioploias","plateia_vergoti","paralia_glyfadas","palaio_dimarcheio","plateia_katraki","aggelou_metaxa","plateia_esperidon","kolymvitirio","asklipieio_voulas"] }
+  tram_t6: { id: "tram_t6", network: "tram", name: "Tram T6", color: "#B9D662", routes: {
+    "tram-t6": { id: "tram-t6", lane: 3, stops: ["syntagma","zappeio","l_vouliagmenis","syngrou_fix","kasomouli","neos_kosmos","mpaknana","aigaiou","agia_fotini","megalou_alexandrou","agia_paraskevi_tram","midias_mykalis","evangeliki_scholi","achilleos","amfitheas","panagitsa","mouson","edem","pikrodafni"] }
+  }},
+  tram_t7: { id: "tram_t7", network: "tram", name: "Tram T7", color: "#D66262", routes: {
+    // moschato/kallithea removed here (2026-08-30): user confirmed tram
+    // does NOT actually stop at those two Metro-M1 station ids — this
+    // route incorrectly reused them. Real stations for this stretch are
+    // pending a fresh Figma extraction; left as a direct Neo
+    // Faliro->Tzitzifies gap in the meantime rather than false data.
+    // "helliniko" (below) is a real, DISTINCT station from Metro M2's
+    // "elliniko" — user confirmed these are two different real places,
+    // this route was wrongly reusing M2's id.
+    "tram-t7": { id: "tram-t7", lane: 4, stops: ["akti_poseidonos","agia_triada","plateia_ippodameias","syntagmatos_34","androutsou","skylitsi","sef","neo_faliro","tzitzifies","delta_falirou","agia_skepi","trokantero","parko_floisvou","floisvos","batis","edem","pikrodafni","marina_alimou","kalamaki","zefyros","loutra_alimou","helliniko","agiou_kosma_1","agiou_kosma_2","agios_alexandros","ellinon_olympionikon","kentro_istioploias","plateia_vergoti","paralia_glyfadas","palaio_dimarcheio","plateia_katraki","aggelou_metaxa","plateia_esperidon","kolymvitirio","asklipieio_voulas"] }
   }},
 
   // ---- Rest of Greece: no SCHEDULES entry for any route below — no real
@@ -509,24 +524,30 @@ const LINES = {
   volos_branch: { id: "volos_branch", network: "rail", name: "Volos Branch", color: "#9AA5AD", routes: {
     "volos-branch-main": { id: "volos-branch-main", stops: ["larissa_city","kypseli","armenio","stefanovikio","velestino","volos"] }
   }},
-  thessaly_branch: { id: "thessaly_branch", network: "rail", name: "Kalampaka–Trikala–Karditsa Branch", color: "#A69C94", routes: {
+  thessaly_branch: { id: "thessaly_branch", network: "rail", name: "Train to Kalampaka", color: "#5289A8", routes: {
     "thessaly-branch-main": { id: "thessaly-branch-main", stops: ["kalampaka","trikala","magoulia_karditsas","fanari","karditsa","sofades","paleofarsalos"] }
   }},
   athens_thessaloniki_mainline: { id: "athens_thessaloniki_mainline", network: "rail", name: "Athens–Thessaloniki Mainline (Lamia–Livadia–Thiva corridor)", color: "#8A8F98", routes: {
     "athens-thessaloniki-mainline-main": { id: "athens-thessaloniki-mainline-main", stops: ["paleofarsalos","domokos","agie","kalivia","revenia","pagrati","lamia","roditsa","megali_vrisi","agia_marina_mainline","vasiliki","mousiko_scholeio_lamias","stilida","lianokladi","gorgopotamos","mpalos","lilea","molos","tithorea","kifissos","papori","davlia","xaironia","livadia","alalkomenes","ipsilantis","aliartos","thiva","tanagra","dilesi","oinoi","oinofita","agios_thomas","avlonas","sfendali","afidnes","agios_stefanos","dekelia"] }
   }},
-  chalkida_branch: { id: "chalkida_branch", network: "rail", name: "Chalkida (Evia) Branch", color: "#2E9E5B", routes: {
+  chalkida_branch: { id: "chalkida_branch", network: "rail", name: "Train to Chalkida", color: "#339966", routes: {
     "chalkida-branch-main": { id: "chalkida-branch-main", stops: ["oinoi","agios_georgios","kaloxori_pentexi","avlida","xalkida"] }
   }},
-  proastiakos_north: { id: "proastiakos_north", network: "suburban", name: "Proastiakos Northern Corridor (SKA)", color: "#7B4FA0", routes: {
+  // User confirms this is "Proastiakos line 2 (the yellow one)" — exact
+  // hex pending the fresh Figma extraction (color below is a placeholder,
+  // not the confirmed value).
+  proastiakos_north: { id: "proastiakos_north", network: "suburban", name: "Proastiakos Line 2 (SKA)", color: "#7B4FA0", routes: {
     "proastiakos-north-main": { id: "proastiakos-north-main", stops: ["ano_liosia","ska","metamorfosi","irakleio_proastiakos","neratziotissa","paradissos","doukissis_plakentias"] }
   }},
-  kiato_corinth: { id: "kiato_corinth", network: "suburban", name: "Kiato–Corinth Branch", color: "#4A7FBF", routes: {
+  kiato_corinth: { id: "kiato_corinth", network: "suburban", name: "Proastiakos Line 1 (Kiato)", color: "#14B1E7", routes: {
     "kiato-corinth-main": { id: "kiato-corinth-main", stops: ["kiato","zevgolatio","korinthos","agioi_theodoroi","megara","nea_peramos","magoula","aspropirgos"] }
   }},
-  zefiri_spur: { id: "zefiri_spur", network: "suburban", name: "Zefiri–Kato Axarnes–Pyrgos Vassilis Spur", color: "#BFC4C7", routes: {
-    "zefiri-spur-main": { id: "zefiri-spur-main", stops: ["zefiri","kato_axarnes","pyrgos_vassilis"] }
-  }},
+  // Zefiri-Kato Axarnes-Pyrgos Vassilis line REMOVED 2026-08-30: user
+  // confirmed this 3-station line was flat wrong (a previous extraction
+  // agent guessed a connection with "no dedicated vector identified").
+  // The three stations' coordinates remain in STATIONS (unreferenced,
+  // harmless) pending the fresh extraction determining what, if
+  // anything, is really there.
 };
 
 // ---- schedules ----
@@ -674,12 +695,14 @@ const SCHEDULES = {
   "tram-t7": {
     dataStatus: "partial",
     stopTimeOffsets: {
-      // Outbound is real source data. Inbound in the source table follows a
-      // DIFFERENT physical routing near SEF/Neo Faliro (extra stops not on
-      // the outbound list — see plan notes, flagged for verification), so
-      // for v1 this is a symmetric approximation (total - reversed outbound)
+      // Outbound is real source data with moschato/kallithea removed
+      // (2026-08-30, see LINES comment above — those two were never real
+      // tram stops). Inbound in the source table follows a DIFFERENT
+      // physical routing near SEF/Neo Faliro (extra stops not on the
+      // outbound list — see plan notes, flagged for verification), so for
+      // v1 this is a symmetric approximation (total - reversed outbound)
       // rather than the source's literal inbound values.
-      outbound: [0,2,4,5,7,8,9,11,12,13,14,15,17,18,20,21,23,25,26,28,29,31,32,32,33,35,36,37,39,40,42,44,46,47,49,51,54],
+      outbound: [0,2,4,5,7,8,9,11,14,15,17,18,20,21,23,25,26,28,29,31,32,32,33,35,36,37,39,40,42,44,46,47,49,51,54],
       inbound:  null, // computed at load time as (54 - reversed outbound)
     },
     mode: "headway",
