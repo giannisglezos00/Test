@@ -501,7 +501,7 @@ const LINES = {
     "thessaloniki-m1-main": { id: "thessaloniki-m1-main", stops: ["neos_sidirodromikos_stathmos","dimokratias","venizelou","agia_sofia_thessaloniki","sintrivani","panepistimio_thessaloniki","25is_martiou","voulgari","nea_elvetia"] }
   }},
   thessaloniki_m1_kalamaria: { id: "thessaloniki_m1_kalamaria", network: "metro", name: "Thessaloniki Metro Kalamaria Extension", color: "#1F4FD8", routes: {
-    "thessaloniki-m1-kalamaria": { id: "thessaloniki-m1-kalamaria", stops: ["voulgari","nomarchia","kalamaria","aretsou","nea_krini","mikra"] }
+    "thessaloniki-m1-kalamaria": { id: "thessaloniki-m1-kalamaria", stops: ["neos_sidirodromikos_stathmos","dimokratias","venizelou","agia_sofia_thessaloniki","sintrivani","panepistimio_thessaloniki","25is_martiou","nomarchia","kalamaria","aretsou","nea_krini","mikra"] }
   }},
   katerini_larissa: { id: "katerini_larissa", network: "rail", name: "Katerini–Larissa Trunk (Pieria Corridor)", color: "#4FC3F7", routes: {
     "katerini-larissa-main": { id: "katerini-larissa-main", stops: ["aiginio","korinos","katerini","litoxoro","leptokaria","neoi_poroi","rapsani","larissa_city","orfana"] }
@@ -709,6 +709,55 @@ const SCHEDULES = {
     defaultBands: [{ from: T('05:30'), to: T('24:30'), sec: 900 }],
     source: { type: "webpage", url: "stasy.gr tram page", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "See dataStatus: inbound offsets are approximated, not the source's literal (differently-routed) values." },
   },
+
+  // Thessaloniki Metro — real operating hours + frequency bands from
+  // thessmetro.gr (pasted by user, 2026-08-29), effective 2026-08-27
+  // onward (when the Kalamaria branch opened and the network returned to
+  // full timetable). Both routes share a real trunk (New Railway Station
+  // -> 25 Martiou) then split — 25 Martiou is the real fork point (the
+  // Figma extraction had guessed Voulgari; corrected here). NOTE:
+  // stopTimeOffsets below are an ESTIMATE (evenly-spaced ~2 min/stop) —
+  // the source gives operating hours and headways, not real inter-station
+  // travel times, so dataStatus is "partial" rather than "verified" until
+  // real times are found.
+  "thessaloniki-m1-main": {
+    dataStatus: "partial",
+    stopTimeOffsets: {
+      outbound: [0, 2, 4, 6, 8, 10, 12, 14, 16],
+      inbound: [0, 2, 4, 6, 8, 10, 12, 14, 16],
+    },
+    mode: "headway",
+    overrides: parseOverrides(`
+2026-09-04..2026-09-05 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45,24:30-29:15=08:00
+2026-09-11..2026-09-12 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45,24:30-29:15=08:00
+    `),
+    dayOfWeekBands: (() => {
+      const weekdayLike = parseOverrides('2026-01-01..2026-01-01 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45')[0].bands;
+      const friSat = parseOverrides('2026-01-01..2026-01-01 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45,24:30-26:00=08:00')[0].bands;
+      return { 0: weekdayLike, 1: weekdayLike, 2: weekdayLike, 3: weekdayLike, 4: weekdayLike, 5: friSat, 6: friSat };
+    })(),
+    defaultBands: [{ from: T('05:15'), to: T('24:30'), sec: 285 }],
+    source: { type: "user-provided", url: "https://www.thessmetro.gr/en/frequent-asked-questions-faq/", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Mon-Thu & Sun 05:15-00:30, Fri-Sat 05:15-02:00; peak (07:30-21:30) every 3-3.5 min, early/late every 4.5-5 min, Fri/Sat late-night (00:30-02:00) every 8 min. 24h service on 2026-09-04/05 and 09-11/12 for the Thessaloniki International Fair." },
+  },
+  "thessaloniki-m1-kalamaria": {
+    dataStatus: "partial",
+    stopTimeOffsets: {
+      outbound: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22],
+      inbound: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22],
+    },
+    mode: "headway",
+    overrides: parseOverrides(`
+2026-09-04..2026-09-05 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45,24:30-29:15=08:00
+2026-09-11..2026-09-12 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45,24:30-29:15=08:00
+    `),
+    dayOfWeekBands: (() => {
+      const weekdayLike = parseOverrides('2026-01-01..2026-01-01 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45')[0].bands;
+      const friSat = parseOverrides('2026-01-01..2026-01-01 | 05:15-07:30=04:45,07:30-21:30=03:15,21:30-24:30=04:45,24:30-26:00=08:00')[0].bands;
+      return { 0: weekdayLike, 1: weekdayLike, 2: weekdayLike, 3: weekdayLike, 4: weekdayLike, 5: friSat, 6: friSat };
+    })(),
+    defaultBands: [{ from: T('05:15'), to: T('24:30'), sec: 285 }],
+    source: { type: "user-provided", url: "https://www.thessmetro.gr/en/frequent-asked-questions-faq/", capturedDate: "2026-08-29", lastVerified: "2026-08-29", notes: "Same hours/frequency as the main line — both branches share the common trunk to 25 Martiou and run the same service pattern per the source article." },
+  },
 };
 
 // Fill in the tram-t7 approximated inbound offsets now that DUR/T exist.
@@ -799,10 +848,21 @@ function dayTypeForDate(dateStr) {
   return 'weekday';
 }
 
+// Priority: (1) exact-date overrides — temporary/seasonal schedules or
+// one-off special-event days (e.g. Thessaloniki Metro's 24h Trade Fair
+// dates); (2) a standing day-of-week pattern (`dayOfWeekBands`, keyed by
+// JS getDay() 0=Sun..6=Sat) — for routes with a permanent weekly rhythm
+// rather than a date-bound one (e.g. Thessaloniki's Mon-Thu/Sun vs
+// Fri-Sat hours); (3) a flat fallback.
 function getActiveBands(routeId, dateStr) {
   const sched = SCHEDULES[routeId];
   const ov = sched.overrides.find(o => dateStr >= o.startDate && dateStr <= o.endDate);
-  return ov ? ov.bands : sched.defaultBands;
+  if (ov) return ov.bands;
+  if (sched.dayOfWeekBands) {
+    const dow = new Date(dateStr + 'T12:00:00').getDay();
+    if (sched.dayOfWeekBands[dow]) return sched.dayOfWeekBands[dow];
+  }
+  return sched.defaultBands;
 }
 
 // Headway-mode only (no current route uses explicit mode, so those
