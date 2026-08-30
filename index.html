@@ -133,6 +133,7 @@
   <div id="main">
     <div id="map-container">
       <svg id="map" viewBox="0 0 980 900" preserveAspectRatio="xMidYMid meet">
+        <g id="layer-background"></g>
         <g id="layer-routes"></g>
         <g id="layer-stations"></g>
         <g id="layer-trains"></g>
@@ -213,6 +214,14 @@ function parseOverrides(text) {
     return { startDate, endDate, bands };
   });
 }
+
+// ---- background shapes (real Figma vector geometry, precise re-extraction
+// 2026-08-30: exact vertex/region/loop data read directly from the Figma
+// file's "Rectangle 19" (sea/coastline, pale cyan) and "Rectangle 26"
+// (light-gray urban block tiles) vectors, converted from local to the same
+// absolute page-coordinate space as STATIONS) ----
+const SEA_PATH = "M-2236.3,5330.7L-1956.6,5330.7L-1956.6,5952.5L-2344.4,5952.5L-2342.6,5720.9L-2728.6,5710.2L-2728.6,7132.9L-3027,7132.9L-3027,6691.9L-3284.2,6691.9L-3284.2,7013.9L-3620.3,7013.9L-3620.3,6691.9L-3919.6,6691.9L-3919.6,6920.8L-4189.1,6920.8L-4189.1,6030.5L-3945.8,6030.5L-3945.8,4851.5L-2083,4851.5L-2077.7,4851.5L-2072.5,4851.5L-1928,4851.5L-1928,4677.1L-2141.9,4677.1L-2141.9,4466.2L-1707,4466.2L-1707,4255.3L-2650.7,4255.3L-2650.7,4677.1L-3945.8,4677.1L-3945.8,4255.3L-3945.8,3147L-3486.2,3147L-3486.2,2012.4L-4416,2012.4L-4381.4,263L-4512.4,263L-4539.4,7604.5L4108.7,7604.5L4108.7,7976.1L4108.7,450.9L3721,450.9L2487.5,463.9L2487.5,859.5L1652,859.5L1652,450.9L1349.5,450.9L1349.5,643L1437.5,643L1437.5,777L-443.5,777L-443.5,643L-376,643L-376,546L-1049.6,546L-1049.6,1471.5L-117.4,1471.5L706.5,1471.5L706.5,2012.4L229.8,2012.4L229.8,1926L343.7,1926L343.7,1717.4L-117.4,1717.4L-117.4,1991.5L-601,1991.5L-601,2697L-259.5,2697L-259.5,3147L681.3,3147L681.3,2933L918.5,2933L918.5,3978.8L1789.8,3978.8L1789.8,5282.5L1949.6,5282.5L1949.6,5691.2L2034.4,5691.2L2034.4,6015.6L1835.2,6015.6L1835.2,5774.1L1698.1,5774.1L1698.1,5935.5L1516,5935.5L1516,5744.4L1021.1,5744.4L1021.1,5921.9L724.2,5921.9L724.2,5890.6L755.2,5890.6L755.2,5850.1L616,5850.1L616,5880L24,5880L24,6003.1L-232,6003.1L-232,5848.7L-292.3,5848.7L-292.3,5731.5L-232,5731.5L-232,5659.3L-513.6,5659.3L-513.6,5754L-722.6,5754L-722.6,5659.3L-987.1,5659.3L-1091.1,5659.3L-1091.1,5331.2L-821.8,5331.2L-821.8,4953L-2072.5,4953L-2077.3,4953L-2082.1,4953L-2236.3,4953L-2236.3,5051.6L-2236.3,5330.7Z M-1244.7,5289.6L-1516.8,5289.6L-1516.8,5452L-1417.1,5452L-1417.1,5628.3L-1582.3,5628.3L-1582.3,5774.4L-1244.7,5774.4L-1244.7,5738L-1171.6,5738L-1171.6,5676.1L-1244.7,5676.1L-1244.7,5614.3L-1244.7,5289.6Z M-20.1,2214.1L681.3,2214.1L681.3,2359.7L1955.9,2359.7L1955.9,2804.4L1949.6,3064.4L1490.8,3064.4L1490.8,2804.4L681.3,2804.4L681.3,2606.3L-20.1,2606.3L-20.1,2214.1Z";
+const TILE_PATH = "M-984,3891.4L-760.5,3891.4L-760.5,4297.8L-984,4297.8L-984,3891.4Z M-1038.6,5420.6L-522.3,5420.6L-519.6,5568.7L-1035.8,5568.7L-1038.6,5420.6Z M-954,3793.1L-482.7,3793.1L-482.7,3990.5L-954,3990.5L-954,3793.1Z M-692.6,4840.2L-496.2,4840.2L-496.2,5321.8L-692.6,5321.8L-692.6,4840.2Z M-218.2,4428.3L-18.2,4428.3L-18.2,4520.1L-218.2,4520.1L-218.2,4428.3Z M1051.3,4475.4L1258.3,4475.4L1258.3,5235.8L1646.3,5235.8L1646.3,5425.8L1258.3,5425.8L1051.3,5425.8L1051.3,4475.4Z M767.6,4079.8L1609.2,4079.8L1609.2,4280.8L767.6,4280.8L767.6,4079.8Z M283.6,3380L650.9,3380L650.9,3709.1L283.6,3709.1L283.6,3380Z";
 
 // ---- stations ----
 // id -> { name, x, y }. Coordinates come from a real extraction pass over
@@ -1117,10 +1126,15 @@ function el(tag, attrs, parent) {
 }
 
 function renderStaticMap() {
+  const backgroundLayer = document.getElementById('layer-background');
   const routesLayer = document.getElementById('layer-routes');
   const stationsLayer = document.getElementById('layer-stations');
+  backgroundLayer.innerHTML = '';
   routesLayer.innerHTML = '';
   stationsLayer.innerHTML = '';
+
+  el('path', { d: SEA_PATH, fill: 'var(--sea)', 'fill-rule': 'evenodd' }, backgroundLayer);
+  el('path', { d: TILE_PATH, fill: '#eeeeee' }, backgroundLayer);
 
   for (const line of Object.values(LINES)) {
     for (const route of Object.values(line.routes)) {
