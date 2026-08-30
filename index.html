@@ -324,17 +324,17 @@ const STATIONS = {
   edem: { name: "Edem", x: 542, y: 5819 },
   pikrodafni: { name: "Pikrodafni", x: 621, y: 5819 },
   akti_poseidonos: { name: "Akti Poseidonos", x: -164, y: 5924 },
-  agia_triada: { name: "Agia Triada", x: -117.8, y: 5923.7 },
-  plateia_ippodameias: { name: "Plateia Ippodameias", x: -84.7, y: 5938.4 },
-  syntagmatos_34: { name: "34ou Syntagmatos", x: -68.1, y: 5945.7 },
-  androutsou: { name: "Androutsou", x: -35, y: 5960.4 },
-  skylitsi: { name: "Skylitsi", x: -18.4, y: 5967.8 },
-  sef: { name: "S.E.F.", x: -1.8, y: 5975.1 },
+  agia_triada: { name: "Agia Triada", x: -158, y: 5860 },
+  plateia_ippodameias: { name: "Plateia Ippodameias", x: -80, y: 5853 },
+  syntagmatos_34: { name: "34ou Syntagmatos", x: -44.6, y: 5853 },
+  androutsou: { name: "Androutsou", x: 7.4, y: 5853 },
+  skylitsi: { name: "Skylitsi", x: 64, y: 5851 },
+  sef: { name: "S.E.F.", x: 111, y: 5851 },
   neo_faliro: { name: "Neo Faliro", x: 179.5, y: 5828 },
-  tzitzifies: { name: "Tzitzifies", x: 81.1, y: 6011.8 },
-  delta_falirou: { name: "Delta Falirou", x: 97.7, y: 6019.2 },
-  agia_skepi: { name: "Agia Skepi", x: 130.8, y: 6033.9 },
-  trokantero: { name: "Trokantero", x: 147.4, y: 6041.2 },
+  tzitzifies: { name: "Tzitzifies", x: 202.5, y: 5828 },
+  delta_falirou: { name: "Delta Falirou", x: 225.5, y: 5828 },
+  agia_skepi: { name: "Agia Skepi", x: 248.5, y: 5828 },
+  trokantero: { name: "Trokantero", x: 271.5, y: 5828 },
   parko_floisvou: { name: "Parko Floisvou", x: 294.5, y: 5828 },
   floisvos: { name: "Floisvos", x: 400, y: 5828 },
   batis: { name: "Batis", x: 453, y: 5828 },
@@ -509,7 +509,18 @@ const LINES = {
     // "helliniko" (below) is a real, DISTINCT station from Metro M2's
     // "elliniko" — user confirmed these are two different real places,
     // this route was wrongly reusing M2's id.
-    "tram-t7": { id: "tram-t7", lane: 4, stops: ["akti_poseidonos","agia_triada","plateia_ippodameias","syntagmatos_34","androutsou","skylitsi","sef","neo_faliro","tzitzifies","delta_falirou","agia_skepi","trokantero","parko_floisvou","floisvos","batis","edem","pikrodafni","marina_alimou","kalamaki","zefyros","loutra_alimou","helliniko","agiou_kosma_1","agiou_kosma_2","agios_alexandros","ellinon_olympionikon","kentro_istioploias","plateia_vergoti","paralia_glyfadas","palaio_dimarcheio","plateia_katraki","aggelou_metaxa","plateia_esperidon","kolymvitirio","asklipieio_voulas"] }
+    // path: the Akti Poseidonos end is a real terminal LOOP in Figma (13
+    // numbered waypoint markers with direction arrows, confirmed by user
+    // 2026-08-30) — not decorative graph noise as first assumed. Waypoint 7
+    // is Akti Poseidonos itself; 8-13-1 trace the outbound leg through
+    // Agia Triada/Plateia Ippodameias/34ou Syntagmatos/Androutsou/Skylitsi/
+    // S.E.F. to Neo Faliro (matching the real timetable's outbound stop
+    // order exactly); the other leg (waypoints 2-6, real names Ghipedo
+    // Karaiskaki/Mikras Asias/Lampraki/Evaggelistria/Dimarcheio per the
+    // original timetable) is the separate INBOUND-only physical track,
+    // which this engine doesn't model as distinct geometry (inbound trips
+    // walk this same path in reverse, as for every other route).
+    "tram-t7": { id: "tram-t7", lane: 4, stops: ["akti_poseidonos","agia_triada","plateia_ippodameias","syntagmatos_34","androutsou","skylitsi","sef","neo_faliro","tzitzifies","delta_falirou","agia_skepi","trokantero","parko_floisvou","floisvos","batis","edem","pikrodafni","marina_alimou","kalamaki","zefyros","loutra_alimou","helliniko","agiou_kosma_1","agiou_kosma_2","agios_alexandros","ellinon_olympionikon","kentro_istioploias","plateia_vergoti","paralia_glyfadas","palaio_dimarcheio","plateia_katraki","aggelou_metaxa","plateia_esperidon","kolymvitirio","asklipieio_voulas"], path: [[-164,5924,"akti_poseidonos"],[-158,5860,"agia_triada"],[-80,5853,"plateia_ippodameias"],[-44.6,5853,"syntagmatos_34"],[7.4,5853,"androutsou"],[64,5851,"skylitsi"],[111,5851,"sef"],[139,5816],[179.5,5828,"neo_faliro"],[202.5,5828,"tzitzifies"],[225.5,5828,"delta_falirou"],[248.5,5828,"agia_skepi"],[271.5,5828,"trokantero"],[294.5,5828,"parko_floisvou"],[339.5,5827.6],[400,5828,"floisvos"],[453,5828,"batis"],[542,5819,"edem"],[573.5,5827.6],[587,5827.6],[621,5819,"pikrodafni"],[744.5,5826,"marina_alimou"],[770.4,5827.6],[805.8,5862,"kalamaki"],[845.4,5901.5],[919.8,5901,"zefyros"],[989.5,5901.5],[988,5808,"loutra_alimou"],[989.5,5696],[1024.8,5696,"helliniko"],[1093.9,5696,"agiou_kosma_1"],[1160.4,5696,"agiou_kosma_2"],[1230.4,5696,"agios_alexandros"],[1306.9,5696,"ellinon_olympionikon"],[1379.9,5696,"kentro_istioploias"],[1435.4,5696,"plateia_vergoti"],[1487.4,5696,"paralia_glyfadas"],[1541.6,5696],[1542,5731,"palaio_dimarcheio"],[1542,5763,"plateia_katraki"],[1542,5795,"aggelou_metaxa"],[1542,5829,"plateia_esperidon"],[1542,5863,"kolymvitirio"],[1541.6,5918],[1607.5,5919,"asklipieio_voulas"],[1605,5918]] }
   }},
 
   // ---- Rest of Greece: no SCHEDULES entry for any route below — no real
