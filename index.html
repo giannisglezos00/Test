@@ -7,12 +7,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0d11'/%3E%3Cpath d='M2 11h12M4 4l8 8M12 4l-8 8' stroke='%234da3ff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0f1115;
-    --panel: #171a21;
-    --panel-border: #2a2f3a;
-    --text: #e8eaed;
-    --text-dim: #9aa0ab;
-    --accent: #4da3ff;
+    --bg: #ffffff;
+    --panel: #f7f7f8;
+    --panel-border: #e1e1e4;
+    --text: #1c1c1e;
+    --text-dim: #737378;
+    --accent: #2b7fff;
+    --sea: #dcf0f5;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -31,7 +32,7 @@
   header .sub { font-size: 12px; color: var(--text-dim); }
 
   #main { flex: 1; display: flex; min-height: 0; }
-  #map-container { flex: 1; min-width: 0; position: relative; background: #0b0d11; overflow: hidden; }
+  #map-container { flex: 1; min-width: 0; position: relative; background: var(--bg); overflow: hidden; }
   #map {
     width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
     user-select: none; -webkit-user-select: none;
@@ -39,8 +40,9 @@
   #map.grabbing { cursor: grabbing; }
   #zoom-controls { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
   #zoom-controls button {
-    width: 28px; height: 28px; border-radius: 6px; background: #232833; color: var(--text);
+    width: 28px; height: 28px; border-radius: 6px; background: #fff; color: var(--text);
     border: 1px solid var(--panel-border); cursor: pointer; font-size: 15px; line-height: 1;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
   }
   #zoom-controls button:hover { border-color: var(--accent); }
 
@@ -61,15 +63,15 @@
   }
   .legend-line:hover { color: var(--accent); }
   .legend-swatch { width: 14px; height: 4px; border-radius: 2px; flex: none; }
-  .legend-line.hidden-line { opacity: .35; text-decoration: line-through; }
+  .legend-line.hidden-line { opacity: .4; text-decoration: line-through; }
   .data-badge {
     font-size: 9px; padding: 1px 5px; border-radius: 8px; margin-left: auto;
-    background: #333; color: #ccc; flex: none;
+    background: #e4e4e7; color: #55555a; flex: none;
   }
-  .data-badge.verified { background: #1f6b3a; color: #cdf0d8; }
-  .data-badge.partial { background: #6b5a1f; color: #f0e6cd; }
-  .data-badge.placeholder { background: #6b1f1f; color: #f0cdcd; }
-  .data-badge.static { background: #333; color: #aaa; }
+  .data-badge.verified { background: #d7f0dd; color: #1f6b3a; }
+  .data-badge.partial { background: #f5ecd2; color: #7a5f10; }
+  .data-badge.placeholder { background: #f5d9d9; color: #8a2727; }
+  .data-badge.static { background: #e4e4e7; color: #6b6b70; }
 
   .coming-soon { font-size: 12px; color: var(--text-dim); padding: 4px 0 4px 2px; }
 
@@ -77,31 +79,32 @@
   #station-panel .station-name { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
   #station-panel .chip {
     display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 8px;
-    margin: 0 4px 4px 0; color: #0b0d11; font-weight: 600;
+    margin: 0 4px 4px 0; color: #fff; font-weight: 600;
   }
   #station-panel table { width: 100%; border-collapse: collapse; margin-top: 6px; }
   #station-panel td { padding: 2px 0; border-bottom: 1px solid var(--panel-border); }
   #station-panel .empty-hint { color: var(--text-dim); }
 
-  svg .station-circle { fill: #0b0d11; stroke-width: 2.5px; cursor: pointer; }
-  svg .station-circle:hover { stroke-width: 4px; }
-  svg .station-circle.interchange { fill: #fff; }
+  svg .station-circle { stroke: #fff; stroke-width: 2px; cursor: pointer; }
+  svg .station-circle:hover { stroke-width: 3px; }
+  svg .station-circle.interchange { fill: #acacac; }
   svg .station-label {
-    fill: var(--text-dim); font-size: 9px; pointer-events: none; font-family: inherit;
+    fill: var(--text); font-size: 9px; pointer-events: none; font-family: inherit;
+    paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round;
   }
-  svg .route-path { fill: none; stroke-width: 4px; stroke-linecap: round; }
+  svg .route-path { fill: none; stroke-width: 4px; stroke-linecap: round; stroke-linejoin: round; }
   svg .train {
     cursor: pointer; fill: #fff; stroke-width: 2.5px;
-    filter: drop-shadow(0 0 2px rgba(0,0,0,.9));
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,.35));
   }
   svg .train-group.followed .train {
     stroke-width: 3.5px; filter: drop-shadow(0 0 5px var(--accent));
   }
 
   #tooltip {
-    position: absolute; pointer-events: none; background: #000; color: #fff;
+    position: absolute; pointer-events: none; background: #1c1c1e; color: #fff;
     font-size: 11.5px; padding: 6px 9px; border-radius: 6px; line-height: 1.4;
-    box-shadow: 0 2px 10px rgba(0,0,0,.5); z-index: 50; max-width: 220px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.25); z-index: 50; max-width: 220px;
   }
 
   #time-controls {
@@ -109,11 +112,11 @@
     padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   }
   #time-controls button, #time-controls select {
-    background: #232833; color: var(--text); border: 1px solid var(--panel-border);
+    background: #fff; color: var(--text); border: 1px solid var(--panel-border);
     border-radius: 6px; padding: 5px 10px; font-size: 12.5px; cursor: pointer;
   }
   #time-controls button:hover, #time-controls select:hover { border-color: var(--accent); }
-  #time-controls button.active { background: var(--accent); color: #0b0d11; border-color: var(--accent); }
+  #time-controls button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   #time-readout { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; min-width: 62px; }
   #scrub { flex: 1; min-width: 160px; }
   #day-type-select:disabled { opacity: .5; cursor: not-allowed; }
@@ -476,17 +479,17 @@ const STATIONS = {
 // Figma geometry replaces it in a later pass.
 const LINES = {
   m1: { id: "m1", network: "metro", name: "M1 (Green)", color: "#216E5E", routes: {
-    "m1-main": { id: "m1-main", lane: 0, stops: ["piraeus","faliro","moschato","kallithea","tavros","petralona","thiseio","monastiraki","omonoia","viktoria","attiki","agios_nikolaos","kato_patisia","agios_eleftherios","ano_patisia","perissos","pefkakia","nea_ionia","irakleio","eirini","neratziotissa","marousi","kat","kifisia"] }
+    "m1-main": { id: "m1-main", lane: 0, stops: ["piraeus","faliro","moschato","kallithea","tavros","petralona","thiseio","monastiraki","omonoia","viktoria","attiki","agios_nikolaos","kato_patisia","agios_eleftherios","ano_patisia","perissos","pefkakia","nea_ionia","irakleio","eirini","neratziotissa","marousi","kat","kifisia"], path: [[-107.5,5756.8],[-108,5723,"piraeus"],[-78.3,5756.8],[-59,5763.3],[-45.1,5773.8],[-25.8,5780.3],[179.5,5780,"faliro"],[226.3,5780.3],[357.3,5681],[358.4,5606,"moschato"],[360.4,5398,"kallithea"],[361.4,5318,"tavros"],[362.4,5237,"petralona"],[363,5147,"thiseio"],[363.2,5146.5],[363,5056,"monastiraki"],[363,4971,"omonoia"],[363.2,4953.1],[363.8,4915,"viktoria"],[356.8,4838,"attiki"],[363.2,4783.5],[363.2,4787.5],[363.8,4772,"agios_nikolaos"],[363.2,4737.5],[363.8,4713,"kato_patisia"],[363.8,4662,"agios_eleftherios"],[363.8,4619,"ano_patisia"],[363.8,4576,"perissos"],[363.8,4533,"pefkakia"],[363.8,4490,"nea_ionia"],[363.8,4447,"irakleio"],[363.8,4404,"eirini"],[363,4355,"neratziotissa"],[363.8,4252,"marousi"],[363.8,4171,"kat"],[363.8,4082,"kifisia"],[363.2,4082]] }
   }},
   m2: { id: "m2", network: "metro", name: "M2 (Red)", color: "#B92727", routes: {
-    "m2-main": { id: "m2-main", lane: 1, stops: ["anthoupoli","peristeri","agios_antonios","sepolia","attiki","larissa_station","metaxourgeio","omonoia","panepistimio","syntagma","akropoli","syngrou_fix","neos_kosmos","agios_ioannis","dafni","agios_dimitrios","ilioupoli","alimos","argyroupoli","elliniko"] }
+    "m2-main": { id: "m2-main", lane: 1, stops: ["anthoupoli","peristeri","agios_antonios","sepolia","attiki","larissa_station","metaxourgeio","omonoia","panepistimio","syntagma","akropoli","syngrou_fix","neos_kosmos","agios_ioannis","dafni","agios_dimitrios","ilioupoli","alimos","argyroupoli","elliniko"], path: [[-154.6,4705.5],[-154,4705,"anthoupoli"],[-34.2,4705,"peristeri"],[187.8,4705,"agios_antonios"],[244.9,4705.5],[321,4783,"sepolia"],[347.7,4808.5],[356.8,4838,"attiki"],[347.7,4878.5],[134.5,4878.5],[79,4923,"larissa_station"],[134.5,4970.5],[268.5,4970,"metaxourgeio"],[363,4971,"omonoia"],[500.8,4970,"panepistimio"],[605.3,4970.5],[605,5056,"syntagma"],[605,5106,"akropoli"],[605,5154,"syngrou_fix"],[605.3,5222.9],[606,5224,"neos_kosmos"],[606,5275,"agios_ioannis"],[606,5346,"dafni"],[606,5424,"agios_dimitrios"],[605.3,5464.5],[654.4,5513,"ilioupoli"],[718,5578.5],[738.5,5578,"alimos"],[829.5,5578,"argyroupoli"],[945.5,5579,"elliniko"],[944.5,5578.5]] }
   }},
   m3: { id: "m3", network: "metro", name: "M3 (Blue)", color: "#2B37BF", routes: {
-    "m3-main": { id: "m3-main", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias"] },
-    "m3-airport": { id: "m3-airport", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"] }
+    "m3-main": { id: "m3-main", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias"], path: [[-64.5,5922,"dimotiko_theatro"],[-107.8,5922],[-108,5723,"piraeus"],[-108,5570,"maniatika"],[-108,5443,"nikaia"],[-109,5336,"korydallos"],[-109.2,5221,"agia_varvara"],[-109.2,5126,"agia_marina_m3"],[-107.8,5056],[-1.7,5057,"egaleo"],[160.5,5057,"eleonas"],[282.5,5056,"kerameikos"],[363,5056,"monastiraki"],[605,5056,"syntagma"],[750.3,5057,"evangelismos"],[816,5056],[816,4989,"megaro_mousikis"],[816,4879,"ampelokipoi"],[816,4803,"panormou"],[816,4790],[816,4736,"katehaki"],[816,4680.5],[817,4660,"ethniki_amyna"],[817,4592,"cholargos"],[816,4537,"nomismatokopeio"],[816,4507],[862.4,4471,"agia_paraskevi_m3"],[932.4,4417,"chalandri"],[978.5,4381.1],[1049.5,4381.1],[1050,4361,"doukissis_plakentias"]] },
+    "m3-airport": { id: "m3-airport", lane: 2, stops: ["dimotiko_theatro","piraeus","maniatika","nikaia","korydallos","agia_varvara","agia_marina_m3","egaleo","eleonas","kerameikos","monastiraki","syntagma","evangelismos","megaro_mousikis","ampelokipoi","panormou","katehaki","ethniki_amyna","cholargos","nomismatokopeio","agia_paraskevi_m3","chalandri","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"], path: [[-64.5,5922,"dimotiko_theatro"],[-107.8,5922],[-108,5723,"piraeus"],[-108,5570,"maniatika"],[-108,5443,"nikaia"],[-109,5336,"korydallos"],[-109.2,5221,"agia_varvara"],[-109.2,5126,"agia_marina_m3"],[-107.8,5056],[-1.7,5057,"egaleo"],[160.5,5057,"eleonas"],[282.5,5056,"kerameikos"],[363,5056,"monastiraki"],[605,5056,"syntagma"],[750.3,5057,"evangelismos"],[816,5056],[816,4989,"megaro_mousikis"],[816,4879,"ampelokipoi"],[816,4803,"panormou"],[816,4790],[816,4736,"katehaki"],[816,4680.5],[817,4660,"ethniki_amyna"],[817,4592,"cholargos"],[816,4537,"nomismatokopeio"],[816,4507],[862.4,4471,"agia_paraskevi_m3"],[932.4,4417,"chalandri"],[978.5,4381.1],[1049.5,4381.1],[1050,4361,"doukissis_plakentias"],[1177.5,4381.1],[1290.1,4381.1],[1300.1,4391.1],[1322,4581,"pallini"],[1322,4785,"paiania_kantza"],[1322,4963,"koropi"],[1322,5094.5,"airport"],[1301,5102]] }
   }},
   tram_t6: { id: "tram_t6", network: "tram", name: "Tram T6", color: "#B9D662", routes: {
-    "tram-t6": { id: "tram-t6", lane: 3, stops: ["syntagma","zappeio","l_vouliagmenis","syngrou_fix","kasomouli","neos_kosmos","mpaknana","aigaiou","agia_fotini","megalou_alexandrou","agia_paraskevi_tram","midias_mykalis","evangeliki_scholi","achilleos","amfitheas","panagitsa","mouson","edem","pikrodafni"] }
+    "tram-t6": { id: "tram-t6", lane: 3, stops: ["syntagma","zappeio","l_vouliagmenis","syngrou_fix","kasomouli","neos_kosmos","mpaknana","aigaiou","agia_fotini","megalou_alexandrou","agia_paraskevi_tram","midias_mykalis","evangeliki_scholi","achilleos","amfitheas","panagitsa","mouson","edem","pikrodafni"], path: [[605,5057],[605,5056,"syntagma"],[656,5106],[646,5107,"zappeio"],[486.2,5184.1,"l_vouliagmenis"],[605,5154,"syngrou_fix"],[572,5186,"kasomouli"],[570.5,5189],[572,5224,"neos_kosmos"],[570.5,5235],[550.4,5258,"mpaknana"],[499.8,5305,"aigaiou"],[458,5348.5],[457.8,5374,"agia_fotini"],[458,5405],[457.8,5424,"megalou_alexandrou"],[457.8,5474,"agia_paraskevi_tram"],[457.8,5524,"midias_mykalis"],[457.8,5574,"evangeliki_scholi"],[457.8,5624,"achilleos"],[458,5658.1],[457.8,5674,"amfitheas"],[457.8,5724,"panagitsa"],[457.8,5774,"mouson"],[458,5814.5],[489.6,5814.5],[542,5819,"edem"],[552.1,5814.5],[621,5819,"pikrodafni"],[621.1,5814.5]] }
   }},
   tram_t7: { id: "tram_t7", network: "tram", name: "Tram T7", color: "#D66262", routes: {
     // moschato/kallithea removed here (2026-08-30): user confirmed tram
@@ -507,22 +510,22 @@ const LINES = {
   // confidence/caveat notes (a few connections between branches are
   // inferred rather than confirmed by an explicit source vector).
   thessaloniki_florina: { id: "thessaloniki_florina", network: "rail", name: "Thessaloniki–Florina Intercity Line", color: "#E8832F", routes: {
-    "thessaloniki-florina-main": { id: "thessaloniki-florina-main", stops: ["florina","mesonisi","sitaria","vevi","klidi","ksino_nero","amynteo","agios_panteleimonas","arnissa","agras","edessa","skidra","petrea","episkopi","naousa","veria","mesi","kouloura","kefaloxori","loutros","alexandria","lianovergi","plati","adendro","neos_sidirodromikos_stathmos"] }
+    "thessaloniki-florina-main": { id: "thessaloniki-florina-main", stops: ["florina","mesonisi","sitaria","vevi","klidi","ksino_nero","amynteo","agios_panteleimonas","arnissa","agras","edessa","skidra","petrea","episkopi","naousa","veria","mesi","kouloura","kefaloxori","loutros","alexandria","lianovergi","plati","adendro","neos_sidirodromikos_stathmos"], path: [[-4215.5,447.5],[-4215,446.5,"florina"],[-4086.4,446,"mesonisi"],[-3964.4,446,"sitaria"],[-3859.4,446,"vevi"],[-3761.4,446,"klidi"],[-3640.4,446,"ksino_nero"],[-3501.9,446,"amynteo"],[-3326.9,446,"agios_panteleimonas"],[-3157.4,446,"arnissa"],[-3041.4,446,"agras"],[-2926.9,446,"edessa"],[-2811.4,446,"skidra"],[-2698.9,446,"petrea"],[-2578.9,446,"episkopi"],[-2454.4,446,"naousa"],[-2341.4,446,"veria"],[-2238.4,446,"mesi"],[-2121.9,446,"kouloura"],[-1834.4,446,"kefaloxori"],[-1704.4,446,"loutros"],[-1571.4,446,"alexandria"],[-1428.9,446,"lianovergi"],[-1124,468,"plati"],[-754,468,"adendro"],[-453,447.5],[-387,465,"neos_sidirodromikos_stathmos"],[-388.5,447.5]] }
   }},
   thessaloniki_m1: { id: "thessaloniki_m1", network: "metro", name: "Thessaloniki Metro Line 1", color: "#FF4A4A", routes: {
-    "thessaloniki-m1-main": { id: "thessaloniki-m1-main", stops: ["neos_sidirodromikos_stathmos","dimokratias","venizelou","agia_sofia_thessaloniki","sintrivani","panepistimio_thessaloniki","25is_martiou","voulgari","nea_elvetia"] }
+    "thessaloniki-m1-main": { id: "thessaloniki-m1-main", stops: ["neos_sidirodromikos_stathmos","dimokratias","venizelou","agia_sofia_thessaloniki","sintrivani","panepistimio_thessaloniki","25is_martiou","voulgari","nea_elvetia"], path: [[-387,465,"neos_sidirodromikos_stathmos"],[-171.5,462,"dimokratias"],[-111.5,457],[-27,462,"venizelou"],[125,462,"agia_sofia_thessaloniki"],[275,462,"sintrivani"],[435.5,462,"panepistimio_thessaloniki"],[540.5,457],[584,407.5],[648,408,"25is_martiou"],[854,408,"voulgari"],[869.5,407.5],[1192,408,"nea_elvetia"],[1191,407.5]] }
   }},
   thessaloniki_m1_kalamaria: { id: "thessaloniki_m1_kalamaria", network: "metro", name: "Thessaloniki Metro Kalamaria Extension", color: "#1F0FFF", routes: {
-    "thessaloniki-m1-kalamaria": { id: "thessaloniki-m1-kalamaria", stops: ["neos_sidirodromikos_stathmos","dimokratias","venizelou","agia_sofia_thessaloniki","sintrivani","panepistimio_thessaloniki","25is_martiou","nomarchia","kalamaria","aretsou","nea_krini","mikra"] }
+    "thessaloniki-m1-kalamaria": { id: "thessaloniki-m1-kalamaria", stops: ["neos_sidirodromikos_stathmos","dimokratias","venizelou","agia_sofia_thessaloniki","sintrivani","panepistimio_thessaloniki","25is_martiou","nomarchia","kalamaria","aretsou","nea_krini","mikra"], path: [[-383,469],[-387,465,"neos_sidirodromikos_stathmos"],[-171.5,462,"dimokratias"],[-27,462,"venizelou"],[125,462,"agia_sofia_thessaloniki"],[275,462,"sintrivani"],[435.5,462,"panepistimio_thessaloniki"],[648,408,"25is_martiou"],[542,469],[584.5,511.5],[640.5,512,"nomarchia"],[780,512,"kalamaria"],[913,512,"aretsou"],[1042.5,512,"nea_krini"],[1191.5,512,"mikra"],[1199.5,511.5]] }
   }},
   katerini_larissa: { id: "katerini_larissa", network: "rail", name: "Katerini–Larissa Trunk (Pieria Corridor)", color: "#3BA7FF", routes: {
-    "katerini-larissa-main": { id: "katerini-larissa-main", stops: ["paleofarsalos","orfana","larissa_city","rapsani","neoi_poroi","leptokaria","litoxoro","katerini","korinos","aiginio","plati","adendro","neos_sidirodromikos_stathmos"] }
+    "katerini-larissa-main": { id: "katerini-larissa-main", stops: ["paleofarsalos","orfana","larissa_city","rapsani","neoi_poroi","leptokaria","litoxoro","katerini","korinos","aiginio","plati","adendro","neos_sidirodromikos_stathmos"], path: [[-1238.5,1740.9],[-1263.6,1731,"paleofarsalos"],[-1237,1603,"orfana"],[-1241,1460,"larissa_city"],[-1237,1378,"rapsani"],[-1237,1233,"neoi_poroi"],[-1237,1088,"leptokaria"],[-1237,943,"litoxoro"],[-1237,798,"katerini"],[-1237,653,"korinos"],[-1237,561,"aiginio"],[-1238.5,486],[-1124,468,"plati"],[-754,468,"adendro"],[-488.5,486],[-387,465,"neos_sidirodromikos_stathmos"],[-379.5,486]] }
   }},
   volos_branch: { id: "volos_branch", network: "rail", name: "Volos Branch", color: "#9AA5AD", routes: {
     "volos-branch-main": { id: "volos-branch-main", stops: ["larissa_city","kypseli","armenio","stefanovikio","velestino","volos"] }
   }},
   thessaly_branch: { id: "thessaly_branch", network: "rail", name: "Train to Kalampaka", color: "#5289A8", routes: {
-    "thessaly-branch-main": { id: "thessaly-branch-main", stops: ["larissa_station","peristeri_rail","ska","dilesi","thiva","aliartos","livadia","tithorea","molos","lianokladi","agie","domokos","paleofarsalos","sofades","karditsa","fanari","magoulia_karditsas","trikala","kalampaka"] }
+    "thessaly-branch-main": { id: "thessaly-branch-main", stops: ["larissa_station","peristeri_rail","ska","dilesi","thiva","aliartos","livadia","tithorea","molos","lianokladi","agie","domokos","paleofarsalos","sofades","karditsa","fanari","magoulia_karditsas","trikala","kalampaka"], path: [[40.5,4913],[79,4923,"larissa_station"],[22.8,4630,"peristeri_rail"],[68,4345,"ska"],[69.8,3477,"dilesi"],[40.5,3364.5],[-215,3350,"thiva"],[-325,3350,"aliartos"],[-471,3364.5],[-456,3123,"livadia"],[-471,2847],[-563,2839,"tithorea"],[-606.1,2848.3],[-1096.5,2464,"molos"],[-1274,2330.5],[-1257,1951,"lianokladi"],[-1275,1884,"agie"],[-1275,1806,"domokos"],[-1263.6,1731,"paleofarsalos"],[-1274,1585.1],[-1420,1592,"sofades"],[-1547,1592,"karditsa"],[-1674,1592,"fanari"],[-1774.5,1586],[-1801,1592,"magoulia_karditsas"],[-1928,1592,"trikala"],[-2077,1592,"kalampaka"],[-2081,1586]] }
   }},
   // "athens_thessaloniki_mainline" (a wrong 38-station cluster) REMOVED
   // 2026-08-30 per the precise Figma re-extraction: the real Figma file
@@ -532,28 +535,28 @@ const LINES = {
   // long cluster. Its unreferenced stations' coordinates were folded
   // into the lines below where they matched a real Figma marker.
   chalkida_branch: { id: "chalkida_branch", network: "rail", name: "Train to Chalkida", color: "#339966", routes: {
-    "chalkida-branch-main": { id: "chalkida-branch-main", stops: ["larissa_station","ag_anargyroi","ska","dekelia","agios_stefanos","afidnes","sfendali","avlonas","agios_thomas","oinofita","dilesi","agios_georgios","kaloxori_pentexi","avlida","xalkida"] }
+    "chalkida-branch-main": { id: "chalkida-branch-main", stops: ["larissa_station","ag_anargyroi","ska","dekelia","agios_stefanos","afidnes","sfendali","avlonas","agios_thomas","oinofita","dilesi","agios_georgios","kaloxori_pentexi","avlida","xalkida"], path: [[93.5,4917.5],[79,4923,"larissa_station"],[93.8,4630,"ag_anargyroi"],[68,4345,"ska"],[93.5,4155],[93.5,4126.5],[93.8,4043,"dekelia"],[93.8,3955,"agios_stefanos"],[93.8,3867,"afidnes"],[93.8,3779,"sfendali"],[93.8,3691,"avlonas"],[93.8,3607,"agios_thomas"],[93.8,3538,"oinofita"],[69.8,3477,"dilesi"],[93.5,3333.7],[240,3333,"agios_georgios"],[487,3333,"kaloxori_pentexi"],[733,3333,"avlida"],[804,3333.7],[804,2964,"xalkida"],[804,2962.5]] }
   }},
   // NEW 2026-08-30: a real, distinct Figma vector (own color #464646) from
   // Larissa Station Athens through the Thiva/Livadia/Lamia loop to Stilida
   // — previously missing entirely (its stations sat orphaned/unreferenced).
   stilida_branch: { id: "stilida_branch", network: "rail", name: "Train to Stilida", color: "#464646", routes: {
-    "stilida-branch-main": { id: "stilida-branch-main", stops: ["larissa_station","ag_anargyroi","ska","dilesi","tanagra","thiva","aliartos","ipsilantis","alalkomenes","livadia","xaironia","davlia","papori","kifissos","tithorea","lilea","mpalos","gorgopotamos","lianokladi","mousiko_scholeio_lamias","kalivia","revenia","pagrati","lamia","roditsa","megali_vrisi","agia_marina_mainline","vasiliki","stilida"] }
+    "stilida-branch-main": { id: "stilida-branch-main", stops: ["larissa_station","ag_anargyroi","ska","dilesi","tanagra","thiva","aliartos","ipsilantis","alalkomenes","livadia","xaironia","davlia","papori","kifissos","tithorea","lilea","mpalos","gorgopotamos","lianokladi","mousiko_scholeio_lamias","kalivia","revenia","pagrati","lamia","roditsa","megali_vrisi","agia_marina_mainline","vasiliki","stilida"], path: [[76.5,4913],[79,4923,"larissa_station"],[93.8,4630,"ag_anargyroi"],[68,4345,"ska"],[69.8,3477,"dilesi"],[76.5,3330.7],[-12,3330,"tanagra"],[-215,3350,"thiva"],[-325,3350,"aliartos"],[-437.5,3330.7],[-437,3248,"ipsilantis"],[-437,3181,"alalkomenes"],[-456,3123,"livadia"],[-437,3078,"xaironia"],[-437,3026,"davlia"],[-437,2975,"papori"],[-437,2908,"kifissos"],[-437.5,2811],[-563,2839,"tithorea"],[-595.1,2810.2],[-1240.6,2310.5],[-1238,2220,"lilea"],[-1238,2120,"mpalos"],[-1238,2035,"gorgopotamos"],[-1257,1951,"lianokladi"],[-1238.5,1888.5],[-1136,1888,"mousiko_scholeio_lamias"],[-1026,1888,"kalivia"],[-916,1888,"revenia"],[-806,1888,"pagrati"],[-696,1888,"lamia"],[-586,1888,"roditsa"],[-476,1888,"megali_vrisi"],[-366,1888,"agia_marina_mainline"],[-256,1888,"vasiliki"],[-217.5,1888.5],[-187,1921,"stilida"],[-187.5,1918.5]] }
   }},
   // User confirms this is "Proastiakos line 2 (the yellow one)" — exact
   // hex #FBB040 confirmed by the precise Figma re-extraction (2026-08-30),
   // replacing the earlier placeholder; stops list also replaced with the
   // real Piraeus-Larissa Station-SKA-Doukissis Plakentias-Airport path.
   proastiakos_north: { id: "proastiakos_north", network: "suburban", name: "Proastiakos Line 2 (SKA)", color: "#FBB040", routes: {
-    "proastiakos-north-main": { id: "proastiakos-north-main", stops: ["piraeus","lefka","rentis","rouf","tavros_rail","larissa_station","ag_anargyroi","pyrgos_vassilis","kato_axarnes","ska","metamorfosi","irakleio_proastiakos","neratziotissa","paradissos","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"] }
+    "proastiakos-north-main": { id: "proastiakos-north-main", stops: ["piraeus","lefka","rentis","rouf","tavros_rail","larissa_station","ag_anargyroi","pyrgos_vassilis","kato_axarnes","ska","metamorfosi","irakleio_proastiakos","neratziotissa","paradissos","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"], path: [[-104.5,5737],[-108,5723,"piraeus"],[23.4,5617.6,"lefka"],[112,5571.5],[97.5,5452,"rentis"],[97.5,5376,"rouf"],[98.5,5301,"tavros_rail"],[79,4923,"larissa_station"],[112,4920],[112,4803.5],[112,4762.1],[93.8,4630,"ag_anargyroi"],[112.3,4503,"pyrgos_vassilis"],[112,4411,"kato_axarnes"],[111.7,4407.1],[112,4362],[68,4345,"ska"],[187,4355,"metamorfosi"],[279,4355,"irakleio_proastiakos"],[363,4355,"neratziotissa"],[700,4353,"paradissos"],[1050,4361,"doukissis_plakentias"],[1319.2,4362],[1322,4581,"pallini"],[1322,4785,"paiania_kantza"],[1322,4963,"koropi"],[1322,5094.5,"airport"],[1319.3,5093]] }
   }},
   // NEW 2026-08-30: a real, distinct Figma vector (own color #7F62A0) — a
   // shorter Ano Liosia-Airport shuttle sharing most of P2's own stations.
   proastiakos_p4: { id: "proastiakos_p4", network: "suburban", name: "Proastiakos Ano Liosia–Airport", color: "#7F62A0", routes: {
-    "proastiakos-p4-main": { id: "proastiakos-p4-main", stops: ["ano_liosia","ska","metamorfosi","irakleio_proastiakos","neratziotissa","paradissos","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"] }
+    "proastiakos-p4-main": { id: "proastiakos-p4-main", stops: ["ano_liosia","ska","metamorfosi","irakleio_proastiakos","neratziotissa","paradissos","doukissis_plakentias","pallini","paiania_kantza","koropi","airport"], path: [[-348,4344],[-351,4352,"ano_liosia"],[68,4345,"ska"],[187,4355,"metamorfosi"],[279,4355,"irakleio_proastiakos"],[363,4355,"neratziotissa"],[700,4353,"paradissos"],[1050,4361,"doukissis_plakentias"],[1337.5,4344],[1322,4581,"pallini"],[1322,4785,"paiania_kantza"],[1322,4963,"koropi"],[1322,5094.5,"airport"],[1337.5,5095.5]] }
   }},
   kiato_corinth: { id: "kiato_corinth", network: "suburban", name: "Proastiakos Line 1 (Kiato)", color: "#14B1E7", routes: {
-    "kiato-corinth-main": { id: "kiato-corinth-main", stops: ["kiato","zevgolatio","korinthos","megara","agioi_theodoroi","nea_peramos","magoula","aspropirgos","ano_liosia","zefiri","ska","peristeri_rail","larissa_station","tavros_rail","rouf","rentis","lefka","piraeus"] }
+    "kiato-corinth-main": { id: "kiato-corinth-main", stops: ["kiato","zevgolatio","korinthos","megara","agioi_theodoroi","nea_peramos","magoula","aspropirgos","ano_liosia","zefiri","ska","peristeri_rail","larissa_station","tavros_rail","rouf","rentis","lefka","piraeus"], path: [[-2336,4902.5],[-2336,4903,"kiato"],[-2195,4903,"zevgolatio"],[-1993,4903,"korinthos"],[-1801,4903,"megara"],[-1604,4903,"agioi_theodoroi"],[-1365,4903,"nea_peramos"],[-1176.5,4903,"magoula"],[-1006.1,4903,"aspropirgos"],[-751,4902.5],[-751,4362],[-351,4352,"ano_liosia"],[-194,4363,"zefiri"],[68,4345,"ska"],[22.5,4362],[22.5,4405.8],[22.8,4630,"peristeri_rail"],[22.5,4815],[22.5,4845.5],[79,4923,"larissa_station"],[22.5,4958],[81.9,5015.5],[98.5,5301,"tavros_rail"],[97.5,5376,"rouf"],[97.5,5452,"rentis"],[81.9,5555],[23.4,5617.6,"lefka"],[-108,5723,"piraeus"],[-110,5703.5]] }
   }},
 };
 
@@ -825,32 +828,31 @@ function buildDerivedIndex() {
   return idx;
 }
 
-// Catmull-Rom spline through an ordered list of [x,y] control points —
-// passes exactly through every point (unlike a Bezier fit), which is
-// what we want since each control point is a real station. Endpoints
-// are padded by duplicating the nearest point (standard technique).
-function catmullRom(p0, p1, p2, p3, t) {
-  const t2 = t * t, t3 = t2 * t;
-  const c = (a, b, c2, d) => 0.5 * ((2 * b) + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t2 + (-a + 3 * b - 3 * c2 + d) * t3);
-  return [c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])];
-}
-
-// Builds a dense sampled curve through `points` (one per real station, in
-// order) plus the info needed to interpolate a moving trip smoothly along
-// it: `dense` (many [x,y] samples), `cumLen` (cumulative arc-length per
-// dense sample), and `stationSampleIndex` (which dense-sample index each
-// real station lands on exactly).
-const SAMPLES_PER_SEGMENT = 16;
-function buildSplineGeometry(points) {
-  const at = (i) => points[Math.max(0, Math.min(points.length - 1, i))];
-  const dense = [points[0]];
-  const stationSampleIndex = [0];
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = at(i - 1), p1 = points[i], p2 = points[i + 1], p3 = at(i + 2);
-    for (let s = 1; s <= SAMPLES_PER_SEGMENT; s++) {
-      dense.push(catmullRom(p0, p1, p2, p3, s / SAMPLES_PER_SEGMENT));
-    }
-    stationSampleIndex.push(dense.length - 1);
+// Builds route geometry as a straight-line REctilinear polyline (matching
+// the Figma map's own rule: lines run straight/45°/90°, only ever curving
+// visually at a turn via stroke-linejoin, never as a smooth spline through
+// stations). `route.path`, where present, is the exact bend-inclusive
+// vertex list extracted from the real Figma vector (each entry [x,y] for a
+// bend, or [x,y,stationId] where a real station sits); falls back to a
+// plain station-to-station line for routes without exact vector data yet
+// (e.g. tram-t7, whose Figma vector mixes in unrelated decorative glyph
+// vertices, and volos_branch, which has no dedicated vector at all).
+// `dense`/`cumLen`/`stationSampleIndex` keep the same shape the arc-length
+// interpolator (`pointAtArcLength`) already expects — only how they're
+// built changed, not their consumers.
+function buildPolylineGeometry(route) {
+  const dense = [];
+  const stationSampleIndex = [];
+  if (route.path) {
+    route.path.forEach((p) => dense.push([p[0], p[1]]));
+    route.stops.forEach((id) => {
+      stationSampleIndex.push(route.path.findIndex((p) => p[2] === id));
+    });
+  } else {
+    route.stops.forEach((id, i) => {
+      dense.push([STATIONS[id].x, STATIONS[id].y]);
+      stationSampleIndex.push(i);
+    });
   }
   const cumLen = [0];
   for (let i = 1; i < dense.length; i++) {
@@ -864,8 +866,8 @@ function computeRouteGeometry() {
   for (const line of Object.values(LINES)) {
     for (const route of Object.values(line.routes)) {
       const points = route.stops.map(id => [STATIONS[id].x, STATIONS[id].y]);
-      const spline = buildSplineGeometry(points);
-      geo[route.id] = { ...spline, points, stops: route.stops, color: line.color, lineId: line.id, lineName: line.name, network: line.network };
+      const poly = buildPolylineGeometry(route);
+      geo[route.id] = { ...poly, points, stops: route.stops, color: line.color, lineId: line.id, lineName: line.name, network: line.network };
     }
   }
   return geo;
@@ -1136,7 +1138,7 @@ function renderStaticMap() {
         el('circle', {
           cx: x, cy: y, r: isInterchange ? 6 : 4,
           class: 'station-circle' + (isInterchange ? ' interchange' : ''),
-          stroke: line.color,
+          fill: line.color,
         }, g);
         el('title', {}, g).textContent = STATIONS[stationId].name;
         {
