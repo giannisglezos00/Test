@@ -90,6 +90,9 @@
     cursor: pointer; fill: #fff; stroke-width: 2.5px;
     filter: drop-shadow(0 0 2px rgba(0,0,0,.9));
   }
+  svg .train-group.followed .train {
+    stroke-width: 3.5px; filter: drop-shadow(0 0 5px var(--accent));
+  }
 
   #tooltip {
     position: absolute; pointer-events: none; background: #000; color: #fff;
@@ -205,59 +208,137 @@ function parseOverrides(text) {
 }
 
 // ---- stations ----
-// id -> display name. Coordinates are NOT stored here: real Figma
-// geometry hasn't been imported yet (pending map-audit fixes + MCP
-// write access, see plan), so v1 renders each route along its own
-// horizontal "lane" and derives every station's on-screen position
-// from (route, stop index) at render time instead. Once real
-// coordinates land, add x/y here and RENDER will need a small update
-// to prefer them over the lane layout.
+// id -> { name, x, y }. Coordinates come from a real extraction pass over
+// the project's Figma file (2026-08-29), NOT from a geographic source —
+// this is a schematic diagram, so positions reflect the design's own
+// layout, not real-world geography. Where Figma's own drawing has gaps
+// (confirmed by an earlier map audit: M2 south of Syntagma and most of
+// M3 are missing from the file), positions are interpolated between two
+// real anchor points where both exist (e.g. M3's Syntagma->Doukissis
+// Plakentias stretch), or extrapolated in a plausible direction from a
+// single anchor where only one exists (e.g. M2 south of Syntagma, the
+// M3 airport branch, and most of Tram) — see compute-coords.js in the
+// session scratchpad for the exact derivation. These interim positions
+// should be replaced once the Figma file itself is completed/fixed.
+// Known corrections applied: M1's Attiki/Viktoria were swapped in the
+// Figma file itself (confirmed both by the earlier map audit and
+// independently by real-world station order vs. these y-coordinates) —
+// corrected here rather than reproducing the error.
 const STATIONS = {
-  // M1
-  piraeus: "Piraeus", faliro: "Faliro", moschato: "Moschato", kallithea: "Kallithea",
-  tavros: "Tavros", petralona: "Petralona", thiseio: "Thiseio", monastiraki: "Monastiraki",
-  omonoia: "Omonoia", viktoria: "Viktoria", attiki: "Attiki", agios_nikolaos: "Agios Nikolaos",
-  kato_patisia: "Kato Patisia", agios_eleftherios: "Agios Eleftherios", ano_patisia: "Ano Patisia",
-  perissos: "Perissos", pefkakia: "Pefkakia", nea_ionia: "Nea Ionia", irakleio: "Irakleio",
-  eirini: "Eirini", neratziotissa: "Neratziotissa", marousi: "Marousi", kat: "K.A.T.",
-  kifisia: "Kifisia",
-  // M2 (attiki, omonoia shared with M1)
-  anthoupoli: "Anthoupoli", peristeri: "Peristeri", agios_antonios: "Agios Antonios",
-  sepolia: "Sepolia", larissa_station: "Larissa Station", metaxourgeio: "Metaxourgeio",
-  panepistimio: "Panepistimio", syntagma: "Syntagma", akropoli: "Akropoli",
-  syngrou_fix: "Syngrou-Fix", neos_kosmos: "Neos Kosmos", agios_ioannis: "Agios Ioannis",
-  dafni: "Dafni", agios_dimitrios: "Agios Dimitrios", ilioupoli: "Ilioupoli",
-  alimos: "Alimos", argyroupoli: "Argyroupoli", elliniko: "Elliniko",
-  // M3 (piraeus, monastiraki, syntagma shared)
-  dimotiko_theatro: "Dimotiko Theatro", maniatika: "Maniatika", nikaia: "Nikaia",
-  korydallos: "Korydallos", agia_varvara: "Agia Varvara", agia_marina_m3: "Agia Marina",
-  egaleo: "Egaleo", eleonas: "Eleonas", kerameikos: "Kerameikos", evangelismos: "Evangelismos",
-  megaro_mousikis: "Megaro Mousikis", ampelokipoi: "Ampelokipoi", panormou: "Panormou",
-  katehaki: "Katehaki", ethniki_amyna: "Ethniki Amyna", cholargos: "Cholargos",
-  nomismatokopeio: "Nomismatokopeio", agia_paraskevi_m3: "Agia Paraskevi",
-  chalandri: "Chalandri", doukissis_plakentias: "Doukissis Plakentias",
-  pallini: "Pallini", paiania_kantza: "Paiania-Kantza", koropi: "Koropi", airport: "Airport",
-  // Tram T6 (syntagma, syngrou_fix, neos_kosmos shared with above)
-  zappeio: "Zappeio", l_vouliagmenis: "L. Vouliagmenis", kasomouli: "Kasomouli",
-  mpaknana: "Mpaknana", aigaiou: "Aigaiou", agia_fotini: "Agia Fotini",
-  megalou_alexandrou: "Megalou Alexandrou", agia_paraskevi_tram: "Agia Paraskevi (Voula)",
-  midias_mykalis: "Midias-Mykalis", evangeliki_scholi: "Evangeliki Scholi",
-  achilleos: "Achilleos", amfitheas: "Amfitheas", panagitsa: "Panagitsa",
-  mouson: "Mouson", edem: "Edem", pikrodafni: "Pikrodafni",
-  // Tram T7 (edem, pikrodafni shared with T6)
-  akti_poseidonos: "Akti Poseidonos", agia_triada: "Agia Triada",
-  plateia_ippodameias: "Plateia Ippodameias", syntagmatos_34: "34ou Syntagmatos",
-  androutsou: "Androutsou", skylitsi: "Skylitsi", sef: "S.E.F.", neo_faliro: "Neo Faliro",
-  tzitzifies: "Tzitzifies", delta_falirou: "Delta Falirou", agia_skepi: "Agia Skepi",
-  trokantero: "Trokantero", parko_floisvou: "Parko Floisvou", floisvos: "Floisvos",
-  batis: "Batis", marina_alimou: "Marina Alimou", kalamaki: "Kalamaki", zefyros: "Zefyros",
-  loutra_alimou: "Loutra Alimou", agiou_kosma_1: "1st Agiou Kosma", agiou_kosma_2: "2nd Agiou Kosma",
-  agios_alexandros: "Agios Alexandros", ellinon_olympionikon: "Ellinon Olympionikon",
-  kentro_istioploias: "Kentro Istioploias", plateia_vergoti: "Plateia Vergoti",
-  paralia_glyfadas: "Paralia Glyfadas", palaio_dimarcheio: "Palaio Dimarcheio",
-  plateia_katraki: "Plateia Katraki", aggelou_metaxa: "Aggelou Metaxa",
-  plateia_esperidon: "Plateia Esperidon", kolymvitirio: "Kolymvitirio",
-  asklipieio_voulas: "Asklipieio Voulas",
+  piraeus: { name: "Piraeus", x: -179, y: 5717 },
+  faliro: { name: "Faliro", x: 144, y: 5741 },
+  moschato: { name: "Moschato", x: 269.8, y: 5596.5 },
+  kallithea: { name: "Kallithea", x: 271.8, y: 5388.5 },
+  tavros: { name: "Tavros", x: 272.8, y: 5308.5 },
+  petralona: { name: "Petralona", x: 273.8, y: 5227.5 },
+  thiseio: { name: "Thiseio", x: 378, y: 5137.5 },
+  monastiraki: { name: "Monastiraki", x: 380, y: 5067.2 },
+  omonoia: { name: "Omonoia", x: 378, y: 4980.2 },
+  viktoria: { name: "Viktoria", x: 374, y: 4807 },
+  attiki: { name: "Attiki", x: 378.8, y: 4905.5 },
+  agios_nikolaos: { name: "Agios Nikolaos", x: 378.8, y: 4753 },
+  kato_patisia: { name: "Kato Patisia", x: 378.8, y: 4694 },
+  agios_eleftherios: { name: "Agios Eleftherios", x: 378.8, y: 4652.5 },
+  ano_patisia: { name: "Ano Patisia", x: 378.8, y: 4609.5 },
+  perissos: { name: "Perissos", x: 378.8, y: 4566.5 },
+  pefkakia: { name: "Pefkakia", x: 378.8, y: 4523.5 },
+  nea_ionia: { name: "Nea Ionia", x: 378.8, y: 4480.5 },
+  irakleio: { name: "Irakleio", x: 378.8, y: 4437.5 },
+  eirini: { name: "Eirini", x: 378.8, y: 4394.5 },
+  neratziotissa: { name: "Neratziotissa", x: 378, y: 4310 },
+  marousi: { name: "Marousi", x: 378.8, y: 4242.5 },
+  kat: { name: "K.A.T.", x: 378.8, y: 4161.5 },
+  kifisia: { name: "Kifisia", x: 378.8, y: 4072.5 },
+  anthoupoli: { name: "Anthoupoli", x: -194, y: 4720 },
+  peristeri: { name: "Peristeri", x: -64.2, y: 4720 },
+  agios_antonios: { name: "Agios Antonios", x: 132.8, y: 4720 },
+  sepolia: { name: "Sepolia", x: 232.4, y: 4773.5 },
+  larissa_station: { name: "Larissa Station", x: -105.2, y: 4905 },
+  metaxourgeio: { name: "Metaxourgeio", x: 223, y: 4985 },
+  panepistimio: { name: "Panepistimio", x: 373, y: 5002.8 },
+  syntagma: { name: "Syntagma", x: 523, y: 5020.6 },
+  akropoli: { name: "Akropoli", x: 493, y: 5280.6 },
+  syngrou_fix: { name: "Syngrou-Fix", x: 471.5, y: 5249.6 },
+  neos_kosmos: { name: "Neos Kosmos", x: 442, y: 5380.4 },
+  agios_ioannis: { name: "Agios Ioannis", x: 433, y: 5800.6 },
+  dafni: { name: "Dafni", x: 403, y: 6060.6 },
+  agios_dimitrios: { name: "Agios Dimitrios", x: 373, y: 6320.6 },
+  ilioupoli: { name: "Ilioupoli", x: 343, y: 6580.6 },
+  alimos: { name: "Alimos", x: 313, y: 6840.6 },
+  argyroupoli: { name: "Argyroupoli", x: 283, y: 7100.6 },
+  elliniko: { name: "Elliniko", x: 253, y: 7360.6 },
+  dimotiko_theatro: { name: "Dimotiko Theatro", x: -98, y: 5864 },
+  maniatika: { name: "Maniatika", x: -123.1, y: 5652 },
+  nikaia: { name: "Nikaia", x: -67.2, y: 5587 },
+  korydallos: { name: "Korydallos", x: -11.3, y: 5522.1 },
+  agia_varvara: { name: "Agia Varvara", x: 44.6, y: 5457.1 },
+  agia_marina_m3: { name: "Agia Marina", x: 100.5, y: 5392.1 },
+  egaleo: { name: "Egaleo", x: 156.4, y: 5327.1 },
+  eleonas: { name: "Eleonas", x: 240.3, y: 5229.7 },
+  kerameikos: { name: "Kerameikos", x: 324.1, y: 5132.2 },
+  evangelismos: { name: "Evangelismos", x: 568.8, y: 4948.8 },
+  megaro_mousikis: { name: "Megaro Mousikis", x: 591.8, y: 4913 },
+  ampelokipoi: { name: "Ampelokipoi", x: 637.6, y: 4841.2 },
+  panormou: { name: "Panormou", x: 683.4, y: 4769.4 },
+  katehaki: { name: "Katehaki", x: 729.3, y: 4697.7 },
+  ethniki_amyna: { name: "Ethniki Amyna", x: 775.1, y: 4625.9 },
+  cholargos: { name: "Cholargos", x: 821, y: 4554.2 },
+  nomismatokopeio: { name: "Nomismatokopeio", x: 866.8, y: 4482.4 },
+  agia_paraskevi_m3: { name: "Agia Paraskevi", x: 889.7, y: 4446.5 },
+  chalandri: { name: "Chalandri", x: 935.6, y: 4374.8 },
+  doukissis_plakentias: { name: "Doukissis Plakentias", x: 981.4, y: 4303 },
+  pallini: { name: "Pallini", x: 1118.9, y: 4087.7 },
+  paiania_kantza: { name: "Paiania-Kantza", x: 1164.8, y: 4016 },
+  koropi: { name: "Koropi", x: 1302.3, y: 3800.7 },
+  airport: { name: "Airport", x: 1416.9, y: 3621.3 },
+  zappeio: { name: "Zappeio", x: 508.3, y: 5086 },
+  l_vouliagmenis: { name: "L. Vouliagmenis", x: 486.2, y: 5184.1 },
+  kasomouli: { name: "Kasomouli", x: 456.7, y: 5315 },
+  mpaknana: { name: "Mpaknana", x: 427.3, y: 5445.8 },
+  aigaiou: { name: "Aigaiou", x: 412.5, y: 5511.2 },
+  agia_fotini: { name: "Agia Fotini", x: 397.8, y: 5576.7 },
+  megalou_alexandrou: { name: "Megalou Alexandrou", x: 383.1, y: 5642.1 },
+  agia_paraskevi_tram: { name: "Agia Paraskevi (Voula)", x: 368.4, y: 5707.5 },
+  midias_mykalis: { name: "Midias-Mykalis", x: 361, y: 5740.2 },
+  evangeliki_scholi: { name: "Evangeliki Scholi", x: 353.6, y: 5772.9 },
+  achilleos: { name: "Achilleos", x: 346.3, y: 5805.6 },
+  amfitheas: { name: "Amfitheas", x: 331.5, y: 5871 },
+  panagitsa: { name: "Panagitsa", x: 324.2, y: 5903.7 },
+  mouson: { name: "Mouson", x: 309.5, y: 5969.2 },
+  edem: { name: "Edem", x: 287.4, y: 6067.3 },
+  pikrodafni: { name: "Pikrodafni", x: 280, y: 6100 },
+  akti_poseidonos: { name: "Akti Poseidonos", x: -151, y: 5909 },
+  agia_triada: { name: "Agia Triada", x: -117.8, y: 5923.7 },
+  plateia_ippodameias: { name: "Plateia Ippodameias", x: -84.7, y: 5938.4 },
+  syntagmatos_34: { name: "34ou Syntagmatos", x: -68.1, y: 5945.7 },
+  androutsou: { name: "Androutsou", x: -35, y: 5960.4 },
+  skylitsi: { name: "Skylitsi", x: -18.4, y: 5967.8 },
+  sef: { name: "S.E.F.", x: -1.8, y: 5975.1 },
+  neo_faliro: { name: "Neo Faliro", x: 31.3, y: 5989.8 },
+  tzitzifies: { name: "Tzitzifies", x: 81.1, y: 6011.8 },
+  delta_falirou: { name: "Delta Falirou", x: 97.7, y: 6019.2 },
+  agia_skepi: { name: "Agia Skepi", x: 130.8, y: 6033.9 },
+  trokantero: { name: "Trokantero", x: 147.4, y: 6041.2 },
+  parko_floisvou: { name: "Parko Floisvou", x: 180.5, y: 6055.9 },
+  floisvos: { name: "Floisvos", x: 197.1, y: 6063.3 },
+  batis: { name: "Batis", x: 230.3, y: 6078 },
+  marina_alimou: { name: "Marina Alimou", x: 313.6, y: 6157.1 },
+  kalamaki: { name: "Kalamaki", x: 330.4, y: 6185.7 },
+  zefyros: { name: "Zefyros", x: 363.9, y: 6242.9 },
+  loutra_alimou: { name: "Loutra Alimou", x: 380.7, y: 6271.4 },
+  agiou_kosma_1: { name: "1st Agiou Kosma", x: 397.5, y: 6300 },
+  agiou_kosma_2: { name: "2nd Agiou Kosma", x: 431.1, y: 6357.1 },
+  agios_alexandros: { name: "Agios Alexandros", x: 447.9, y: 6385.7 },
+  ellinon_olympionikon: { name: "Ellinon Olympionikon", x: 464.6, y: 6414.3 },
+  kentro_istioploias: { name: "Kentro Istioploias", x: 498.2, y: 6471.4 },
+  plateia_vergoti: { name: "Plateia Vergoti", x: 515, y: 6500 },
+  paralia_glyfadas: { name: "Paralia Glyfadas", x: 548.6, y: 6557.1 },
+  palaio_dimarcheio: { name: "Palaio Dimarcheio", x: 582.1, y: 6614.3 },
+  plateia_katraki: { name: "Plateia Katraki", x: 615.7, y: 6671.4 },
+  aggelou_metaxa: { name: "Aggelou Metaxa", x: 632.5, y: 6700 },
+  plateia_esperidon: { name: "Plateia Esperidon", x: 666.1, y: 6757.1 },
+  kolymvitirio: { name: "Kolymvitirio", x: 699.6, y: 6814.3 },
+  asklipieio_voulas: { name: "Asklipieio Voulas", x: 750, y: 6900 },
 };
 
 // ---- lines & routes ----
@@ -480,7 +561,7 @@ const SCHEDULES = {
    ===================================================================== */
 
 let DERIVED_INDEX = {};   // stationId -> [{lineId,lineName,color,routeId,stopIndex}]
-let ROUTE_GEO = {};       // routeId -> { stationXY:[[x,y]...], y, color, lineId, lineName }
+let ROUTE_GEO = {};       // routeId -> { points, dense, cumLen, stationSampleIndex, stops, color, lineId, lineName }
 const DEPARTURE_CACHE = {};
 
 function buildDerivedIndex() {
@@ -498,15 +579,47 @@ function buildDerivedIndex() {
   return idx;
 }
 
-const LAYOUT = { xStart: 90, xScale: 12, laneGap: 150, laneY0: 90 };
+// Catmull-Rom spline through an ordered list of [x,y] control points —
+// passes exactly through every point (unlike a Bezier fit), which is
+// what we want since each control point is a real station. Endpoints
+// are padded by duplicating the nearest point (standard technique).
+function catmullRom(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  const c = (a, b, c2, d) => 0.5 * ((2 * b) + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t2 + (-a + 3 * b - 3 * c2 + d) * t3);
+  return [c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])];
+}
+
+// Builds a dense sampled curve through `points` (one per real station, in
+// order) plus the info needed to interpolate a moving trip smoothly along
+// it: `dense` (many [x,y] samples), `cumLen` (cumulative arc-length per
+// dense sample), and `stationSampleIndex` (which dense-sample index each
+// real station lands on exactly).
+const SAMPLES_PER_SEGMENT = 16;
+function buildSplineGeometry(points) {
+  const at = (i) => points[Math.max(0, Math.min(points.length - 1, i))];
+  const dense = [points[0]];
+  const stationSampleIndex = [0];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = at(i - 1), p1 = points[i], p2 = points[i + 1], p3 = at(i + 2);
+    for (let s = 1; s <= SAMPLES_PER_SEGMENT; s++) {
+      dense.push(catmullRom(p0, p1, p2, p3, s / SAMPLES_PER_SEGMENT));
+    }
+    stationSampleIndex.push(dense.length - 1);
+  }
+  const cumLen = [0];
+  for (let i = 1; i < dense.length; i++) {
+    cumLen.push(cumLen[i - 1] + Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]));
+  }
+  return { dense, cumLen, stationSampleIndex };
+}
+
 function computeRouteGeometry() {
   const geo = {};
   for (const line of Object.values(LINES)) {
     for (const route of Object.values(line.routes)) {
-      const offsets = SCHEDULES[route.id].stopTimeOffsets.outbound;
-      const y = LAYOUT.laneY0 + route.lane * LAYOUT.laneGap;
-      const stationXY = offsets.map(o => [LAYOUT.xStart + o * LAYOUT.xScale, y]);
-      geo[route.id] = { stationXY, y, color: line.color, lineId: line.id, lineName: line.name, network: line.network };
+      const points = route.stops.map(id => [STATIONS[id].x, STATIONS[id].y]);
+      const spline = buildSplineGeometry(points);
+      geo[route.id] = { ...spline, points, stops: route.stops, color: line.color, lineId: line.id, lineName: line.name, network: line.network };
     }
   }
   return geo;
@@ -589,24 +702,64 @@ function getActiveTrips(routeId, direction, simTimeMinutes, dateStr) {
   return active;
 }
 
-// Lerp position along a route's stop-to-stop geometry for a trip that is
-// `elapsed` minutes into its journey (per stopTimeOffsets for its
-// direction). Works for straight lane-placeholder geometry today and for
-// bent real geometry later without changes here.
+// Position a trip that is `elapsed` minutes into its journey by walking
+// arc-length along the route's real spline geometry — this is what makes
+// trains follow curves/turns smoothly instead of cutting straight lines
+// station-to-station. Time-fraction between two consecutive real stops
+// maps to arc-length-fraction of the spline segment between them (i.e.
+// constant apparent speed between each pair of stops, which is a fine
+// approximation — real trains' accel/decel isn't modeled).
+function pointAtArcLength(geo, targetLen) {
+  const { dense, cumLen } = geo;
+  const clamped = Math.max(0, Math.min(cumLen[cumLen.length - 1], targetLen));
+  let lo = 0, hi = cumLen.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumLen[mid] < clamped) lo = mid + 1; else hi = mid;
+  }
+  const i = Math.max(1, lo);
+  const segLen = cumLen[i] - cumLen[i - 1];
+  const frac = segLen > 0 ? (clamped - cumLen[i - 1]) / segLen : 0;
+  const [x0, y0] = dense[i - 1], [x1, y1] = dense[i];
+  return [x0 + (x1 - x0) * frac, y0 + (y1 - y0) * frac];
+}
+
+// Researched: real-world subway dwell time is commonly ~45-60s at busy/
+// downtown/interchange stations, less (~20-30s) at quieter ones — no
+// Athens-specific figure is published, so this uses that general
+// industry range. Modeled as a pause at the START of each inter-station
+// segment (i.e. dwelling at the station just arrived) capped to at most
+// 40% of that segment's real scheduled duration, so it can never eat a
+// short 1-minute hop between closely-spaced stations.
+function dwellSecondsFor(stationId) {
+  const isInterchange = (DERIVED_INDEX[stationId] || []).length > 1;
+  return isInterchange ? 50 : 25;
+}
+
 function positionForTrip(routeId, direction, elapsedMinutes) {
   const sched = SCHEDULES[routeId];
   const offsets = sched.stopTimeOffsets[direction];
   const geo = ROUTE_GEO[routeId];
   const n = offsets.length;
-  // stationXY is stored in OUTBOUND order; walk it forwards or backwards
-  // depending on direction so index i always means "i-th stop of this trip".
-  const xyAt = (i) => direction === 'outbound' ? geo.stationXY[i] : geo.stationXY[n - 1 - i];
+  // `points`/spline sample indices are stored in OUTBOUND station order;
+  // for an inbound trip, stop index i (i-th stop of THIS trip) is really
+  // outbound station index (n-1-i).
+  const stopIdAt = (i) => geo.stops[direction === 'outbound' ? i : n - 1 - i];
+  const sampleIndexAt = (i) => geo.stationSampleIndex[direction === 'outbound' ? i : n - 1 - i];
   let i = 0;
   while (i < n - 2 && offsets[i + 1] < elapsedMinutes) i++;
   const segStart = offsets[i], segEnd = offsets[i + 1] ?? offsets[i];
-  const frac = segEnd > segStart ? Math.max(0, Math.min(1, (elapsedMinutes - segStart) / (segEnd - segStart))) : 0;
-  const [x0, y0] = xyAt(i), [x1, y1] = xyAt(Math.min(i + 1, n - 1));
-  return [x0 + (x1 - x0) * frac, y0 + (y1 - y0) * frac, i, frac];
+  const segDuration = segEnd - segStart;
+  const dwellMin = Math.min(dwellSecondsFor(stopIdAt(i)) / 60, segDuration * 0.4);
+  const sinceSegStart = elapsedMinutes - segStart;
+  let frac = 0;
+  if (segDuration > 0 && sinceSegStart > dwellMin) {
+    frac = Math.max(0, Math.min(1, (sinceSegStart - dwellMin) / (segDuration - dwellMin)));
+  }
+  const lenAtA = geo.cumLen[sampleIndexAt(i)];
+  const lenAtB = geo.cumLen[sampleIndexAt(Math.min(i + 1, n - 1))];
+  const [x, y] = pointAtArcLength(geo, lenAtA + (lenAtB - lenAtA) * frac);
+  return [x, y, i, frac];
 }
 
 function getUpcomingDeparturesForStation(stationId, simTimeMinutes, dateStr, count) {
@@ -693,6 +846,7 @@ function currentDateStr() {
    ===================================================================== */
 const svgNS = 'http://www.w3.org/2000/svg';
 let hiddenLines = new Set();
+let followedTrainKey = null;
 const trainPool = {}; // stable trip key -> <g> element
 
 function el(tag, attrs, parent) {
@@ -711,29 +865,28 @@ function renderStaticMap() {
   for (const line of Object.values(LINES)) {
     for (const route of Object.values(line.routes)) {
       const geo = ROUTE_GEO[route.id];
-      const pts = geo.stationXY.map(p => p.join(',')).join(' ');
+      const pts = geo.dense.map(p => p.join(',')).join(' ');
       el('polyline', {
         points: pts, class: 'route-path', stroke: line.color,
         'data-line': line.id, 'data-route': route.id,
       }, routesLayer);
 
       route.stops.forEach((stationId, i) => {
-        const [x, y] = geo.stationXY[i];
+        const { x, y } = STATIONS[stationId];
         const isInterchange = (DERIVED_INDEX[stationId] || []).length > 1;
-        const isTerminal = i === 0 || i === route.stops.length - 1;
         const g = el('g', { class: 'station-group', 'data-station': stationId, 'data-line': line.id }, stationsLayer);
         el('circle', {
           cx: x, cy: y, r: isInterchange ? 6 : 4,
           class: 'station-circle' + (isInterchange ? ' interchange' : ''),
           stroke: line.color,
         }, g);
-        el('title', {}, g).textContent = STATIONS[stationId];
-        if (isInterchange || isTerminal) {
+        el('title', {}, g).textContent = STATIONS[stationId].name;
+        {
           const t = el('text', {
             x: x + 6, y: y - 8, class: 'station-label',
             transform: `rotate(-30 ${x + 6} ${y - 8})`,
           }, g);
-          t.textContent = STATIONS[stationId];
+          t.textContent = STATIONS[stationId].name;
         }
       });
     }
@@ -801,7 +954,7 @@ function renderStationPanel(stationId) {
   const dateStr = currentDateStr();
   const upcoming = getUpcomingDeparturesForStation(stationId, clock.simTimeMinutes, dateStr, 6);
   panel.innerHTML = '';
-  const name = el_html('div', 'station-name'); name.textContent = STATIONS[stationId];
+  const name = el_html('div', 'station-name'); name.textContent = STATIONS[stationId].name;
   panel.appendChild(name);
   for (const l of uniqueLines) {
     const chip = el_html('span', 'chip'); chip.style.background = l.color; chip.textContent = l.lineName;
@@ -855,21 +1008,35 @@ function renderFrame() {
           let g = trainPool[key];
           if (!g) {
             g = el('g', { class: 'train-group', 'data-line': line.id }, trainsLayer);
-            const shape = el('rect', {
+            el('rect', {
               width: 16, height: 9, rx: 4.5, x: -8, y: -4.5,
               class: 'train', stroke: line.color,
             }, g);
             g.addEventListener('mousemove', (ev) => {
-              const pct = Math.round((trip.elapsed / trip.total) * 100);
+              const t = g.__trip;
+              const pct = Math.round((t.elapsed / t.total) * 100);
               showTooltip(ev.clientX, ev.clientY,
-                `<b>${line.name}</b> (${direction})<br>${Math.round(trip.elapsed)} / ${trip.total} min into trip (${pct}%)`);
+                `<b>${line.name}</b> (${direction})<br>${Math.round(t.elapsed)} / ${t.total} min into trip (${pct}%)` +
+                (followedTrainKey === key ? '<br><i>Following — click again to stop</i>' : '<br><i>Click to follow</i>'));
             });
             g.addEventListener('mouseleave', hideTooltip);
+            g.addEventListener('click', (ev) => {
+              if (window.__wasRecentDrag && window.__wasRecentDrag()) return;
+              ev.stopPropagation();
+              followedTrainKey = (followedTrainKey === key) ? null : key;
+            });
             trainPool[key] = g;
           }
+          g.__trip = trip;
           g.setAttribute('data-line', line.id);
+          g.classList.toggle('followed', followedTrainKey === key);
           g.style.display = '';
           g.setAttribute('transform', `translate(${x},${y})`);
+          if (followedTrainKey === key) {
+            panZoom.x = x - panZoom.w / 2;
+            panZoom.y = y - panZoom.h / 2;
+            applyViewBox();
+          }
         }
       }
     }
@@ -877,6 +1044,7 @@ function renderFrame() {
   for (const key of Object.keys(trainPool)) {
     if (!seenKeys.has(key)) trainPool[key].style.display = 'none';
   }
+  if (followedTrainKey && !seenKeys.has(followedTrainKey)) followedTrainKey = null; // trip ended
 }
 
 /* =====================================================================
@@ -890,7 +1058,7 @@ let baseExtent = { x: 0, y: 0, w: 980, h: 900 };
 function computeContentExtent() {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const geo of Object.values(ROUTE_GEO)) {
-    for (const [x, y] of geo.stationXY) {
+    for (const [x, y] of geo.points) {
       minX = Math.min(minX, x); minY = Math.min(minY, y);
       maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
     }
@@ -934,6 +1102,7 @@ function setupPanZoom() {
     if (!dragState) return;
     const dx = e.clientX - dragState.startClientX, dy = e.clientY - dragState.startClientY;
     dragState.moved = Math.max(dragState.moved, Math.hypot(dx, dy));
+    if (dragState.moved > 4) followedTrainKey = null; // manual pan cancels follow-train mode
     const rect = svg.getBoundingClientRect();
     const scaleX = dragState.startVB.w / rect.width, scaleY = dragState.startVB.h / rect.height;
     panZoom = {
@@ -949,6 +1118,7 @@ function setupPanZoom() {
   });
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
+    followedTrainKey = null; // manual zoom cancels follow-train mode
     zoomAt(e.clientX, e.clientY, Math.pow(1.0016, e.deltaY));
   }, { passive: false });
 
@@ -961,6 +1131,7 @@ function setupPanZoom() {
     zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.43);
   });
   document.getElementById('zoom-reset').addEventListener('click', () => {
+    followedTrainKey = null;
     panZoom = { ...baseExtent };
     applyViewBox();
   });
