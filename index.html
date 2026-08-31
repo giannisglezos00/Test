@@ -901,46 +901,97 @@ function buildDerivedIndex() {
   return idx;
 }
 
-// Builds route geometry as a straight-line REctilinear polyline (matching
+// Builds route geometry as a straight-line rectilinear polyline (matching
 // the Figma map's own rule: lines run straight/45°/90°, only ever curving
 // visually at a turn via stroke-linejoin, never as a smooth spline through
-// stations). `route.path`, where present, is the exact bend-inclusive
-// vertex list extracted from the real Figma vector (each entry [x,y] for a
-// bend, or [x,y,stationId] where a real station sits); falls back to a
-// plain station-to-station line for routes without exact vector data yet
-// (e.g. tram-t7, whose Figma vector mixes in unrelated decorative glyph
-// vertices, and volos_branch, which has no dedicated vector at all).
-// `dense`/`cumLen`/`stationSampleIndex` keep the same shape the arc-length
-// interpolator (`pointAtArcLength`) already expects — only how they're
-// built changed, not their consumers.
-function buildPolylineGeometry(route) {
-  const dense = [];
-  const stationSampleIndex = [];
-  if (route.path) {
-    route.path.forEach((p) => dense.push([p[0], p[1]]));
-    route.stops.forEach((id) => {
-      stationSampleIndex.push(route.path.findIndex((p) => p[2] === id));
-    });
-  } else {
-    route.stops.forEach((id, i) => {
-      dense.push([STATIONS[id].x, STATIONS[id].y]);
-      stationSampleIndex.push(i);
-    });
-  }
-  const cumLen = [0];
-  for (let i = 1; i < dense.length; i++) {
-    cumLen.push(cumLen[i - 1] + Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]));
-  }
-  return { dense, cumLen, stationSampleIndex };
+// stations), THEN bundles it: real transit corridors often need several
+// distinct LINES to run along the exact same stretch (e.g. all three
+// Proastiakos lines share Piraeus-Larissa Station-SKA; the Larissa-hub
+// rail lines share their NW-Athens approach) — drawing them through
+// identical coordinates makes it impossible to tell which color is which.
+// Real schematic maps solve this by offsetting each line into its own
+// parallel lane through a shared corridor (converging back to a single
+// point only where a station actually sits), spaced a fixed distance
+// apart — that's what the corridor/lane pass below does, for every
+// segment used by more than one distinct line (two ROUTES of the SAME
+// line, e.g. m3-main/m3-airport, are the same physical track and never
+// separate from each other). `route.path`, where present, is the exact
+// bend-inclusive vertex list extracted from the real Figma vector (each
+// entry [x,y] for a bend, or [x,y,stationId] where a real station sits);
+// falls back to a plain station-to-station line for routes without exact
+// vector data yet (tram-t7's own vector mixes in unrelated decorative
+// glyph vertices past its Akti Poseidonos loop; volos_branch has no
+// dedicated vector at all).
+const LANE_GAP = 10; // px between adjacent parallel lines in a shared corridor
+
+function segmentKey(p1, p2) {
+  const q = (n) => Math.round(n * 4) / 4; // quantize so float noise doesn't split one real corridor into two keys
+  const a = [q(p1[0]), q(p1[1])], b = [q(p2[0]), q(p2[1])];
+  return (a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1])) ? `${a}|${b}` : `${b}|${a}`;
 }
 
 function computeRouteGeometry() {
+  // Pass 1: each route's raw (unbundled) point list, tagged with a
+  // stationId where a real stop sits (used later for stationSampleIndex).
+  const rawPoints = {}, routeLineId = {};
+  for (const line of Object.values(LINES)) {
+    for (const route of Object.values(line.routes)) {
+      routeLineId[route.id] = line.id;
+      rawPoints[route.id] = route.path
+        ? route.path.map(p => ({ x: p[0], y: p[1], stationId: p[2] || null }))
+        : route.stops.map(id => ({ x: STATIONS[id].x, y: STATIONS[id].y, stationId: id }));
+    }
+  }
+
+  // Pass 2: which distinct LINES use each shared segment.
+  const corridorLines = new Map(); // segmentKey -> Set(lineId)
+  for (const [routeId, pts] of Object.entries(rawPoints)) {
+    const lineId = routeLineId[routeId];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const key = segmentKey([pts[i].x, pts[i].y], [pts[i + 1].x, pts[i + 1].y]);
+      if (!corridorLines.has(key)) corridorLines.set(key, new Set());
+      corridorLines.get(key).add(lineId);
+    }
+  }
+  function laneOffset(key, lineId) {
+    const lines = [...corridorLines.get(key)].sort();
+    const n = lines.length;
+    return n <= 1 ? 0 : (lines.indexOf(lineId) - (n - 1) / 2) * LANE_GAP;
+  }
+
+  // Pass 3: build each route's bundled (lane-offset) geometry. Each
+  // segment is emitted as its own two (possibly offset) endpoints rather
+  // than sharing points with its neighbor — when two adjacent segments
+  // land in differently-bundled corridors this naturally draws a short
+  // perpendicular jog connecting the lanes (rounded via the existing
+  // stroke-linejoin), exactly like lane changes on a real bundled transit
+  // diagram; when they don't, the two points coincide and it's invisible.
   const geo = {};
   for (const line of Object.values(LINES)) {
     for (const route of Object.values(line.routes)) {
+      const pts = rawPoints[route.id];
+      const dense = [];
+      const originalIdxToDenseIdx = new Array(pts.length);
+      if (pts.length === 1) { dense.push([pts[0].x, pts[0].y]); originalIdxToDenseIdx[0] = 0; }
+      for (let i = 0; i < pts.length - 1; i++) {
+        const key = segmentKey([pts[i].x, pts[i].y], [pts[i + 1].x, pts[i + 1].y]);
+        const offset = laneOffset(key, line.id);
+        const dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+        const len = Math.hypot(dx, dy) || 1;
+        const px = -dy / len * offset, py = dx / len * offset;
+        dense.push([pts[i].x + px, pts[i].y + py]);
+        if (i === 0) originalIdxToDenseIdx[0] = dense.length - 1;
+        dense.push([pts[i + 1].x + px, pts[i + 1].y + py]);
+        originalIdxToDenseIdx[i + 1] = dense.length - 1;
+      }
+      const stationSampleIndex = [];
+      pts.forEach((p, i) => { if (p.stationId) stationSampleIndex.push(originalIdxToDenseIdx[i]); });
+      const cumLen = [0];
+      for (let i = 1; i < dense.length; i++) {
+        cumLen.push(cumLen[i - 1] + Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]));
+      }
       const points = route.stops.map(id => [STATIONS[id].x, STATIONS[id].y]);
-      const poly = buildPolylineGeometry(route);
-      geo[route.id] = { ...poly, points, stops: route.stops, color: line.color, lineId: line.id, lineName: line.name, network: line.network };
+      geo[route.id] = { dense, cumLen, stationSampleIndex, points, stops: route.stops, color: line.color, lineId: line.id, lineName: line.name, network: line.network };
     }
   }
   return geo;
@@ -1056,6 +1107,15 @@ function pointAtArcLength(geo, targetLen) {
   return [x0 + (x1 - x0) * frac, y0 + (y1 - y0) * frac];
 }
 
+// A station can appear in DERIVED_INDEX once per (line, route) pair — e.g.
+// m3-main and m3-airport both list "syntagma", but that's one physical
+// line (M3), not two. Interchange-ness (for dwell time and for how wide a
+// station marker should render) depends on the count of DISTINCT LINES,
+// not raw entries.
+function distinctLinesForStation(stationId) {
+  return [...new Set((DERIVED_INDEX[stationId] || []).map(e => e.lineId))];
+}
+
 // Researched: real-world subway dwell time is commonly ~45-60s at busy/
 // downtown/interchange stations, less (~20-30s) at quieter ones — no
 // Athens-specific figure is published, so this uses that general
@@ -1064,8 +1124,7 @@ function pointAtArcLength(geo, targetLen) {
 // 40% of that segment's real scheduled duration, so it can never eat a
 // short 1-minute hop between closely-spaced stations.
 function dwellSecondsFor(stationId) {
-  const isInterchange = (DERIVED_INDEX[stationId] || []).length > 1;
-  return isInterchange ? 50 : 25;
+  return distinctLinesForStation(stationId).length > 1 ? 50 : 25;
 }
 
 function positionForTrip(routeId, direction, elapsedMinutes) {
@@ -1208,26 +1267,64 @@ function renderStaticMap() {
         points: pts, class: 'route-path', stroke: line.color,
         'data-line': line.id, 'data-route': route.id,
       }, routesLayer);
+    }
+  }
 
+  // Stations: one marker per STATION, not per (route, stop) — a station
+  // served by several routes used to render a fully-overlapping duplicate
+  // circle+label per route. A single-line station gets a small dot at
+  // that line's own bundled-lane position (see computeRouteGeometry); a
+  // real interchange (2+ distinct lines) gets a gray pill spanning the
+  // spread of its connecting lines' lane positions — sized so it visibly
+  // grows wider the more lines actually connect there, degenerating to a
+  // slightly-larger circle when lines simply cross with no lane spread.
+  const stationLinePositions = {}; // stationId -> Map(lineId -> {x,y})
+  for (const line of Object.values(LINES)) {
+    for (const route of Object.values(line.routes)) {
+      const geo = ROUTE_GEO[route.id];
       route.stops.forEach((stationId, i) => {
-        const { x, y } = STATIONS[stationId];
-        const isInterchange = (DERIVED_INDEX[stationId] || []).length > 1;
-        const g = el('g', { class: 'station-group', 'data-station': stationId, 'data-line': line.id }, stationsLayer);
-        el('circle', {
-          cx: x, cy: y, r: isInterchange ? 6 : 4,
-          class: 'station-circle' + (isInterchange ? ' interchange' : ''),
-          fill: line.color,
-        }, g);
-        el('title', {}, g).textContent = STATIONS[stationId].name;
-        {
-          const t = el('text', {
-            x: x + 6, y: y - 8, class: 'station-label',
-            transform: `rotate(-30 ${x + 6} ${y - 8})`,
-          }, g);
-          t.textContent = STATIONS[stationId].name;
+        const byLine = stationLinePositions[stationId] = stationLinePositions[stationId] || new Map();
+        if (!byLine.has(line.id)) {
+          const [x, y] = geo.dense[geo.stationSampleIndex[i]];
+          byLine.set(line.id, { x, y });
         }
       });
     }
+  }
+  const PILL_THICKNESS = 8;
+  for (const [stationId, byLine] of Object.entries(stationLinePositions)) {
+    const positions = [...byLine.values()];
+    const name = STATIONS[stationId].name;
+    const g = el('g', { class: 'station-group', 'data-station': stationId }, stationsLayer);
+    let labelX, labelY;
+    if (positions.length === 1) {
+      const [lineId, { x, y }] = [...byLine.entries()][0];
+      g.setAttribute('data-line', lineId);
+      el('circle', { cx: x, cy: y, r: 4, class: 'station-circle', fill: LINES[lineId].color }, g);
+      labelX = x; labelY = y;
+    } else {
+      const xs = positions.map(p => p.x), ys = positions.map(p => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const spreadX = maxX - minX, spreadY = maxY - minY;
+      const minLen = 8 + (positions.length - 1) * 6; // grows with connection count even with ~no spread
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      const horizontal = spreadX >= spreadY;
+      const w = horizontal ? Math.max(minLen, spreadX + 12) : PILL_THICKNESS;
+      const h = horizontal ? PILL_THICKNESS : Math.max(minLen, spreadY + 12);
+      el('rect', {
+        x: cx - w / 2, y: cy - h / 2, width: w, height: h,
+        rx: Math.min(w, h) / 2, ry: Math.min(w, h) / 2,
+        class: 'station-circle interchange',
+      }, g);
+      labelX = cx; labelY = cy - h / 2;
+    }
+    el('title', {}, g).textContent = name;
+    const t = el('text', {
+      x: labelX + 6, y: labelY - 8, class: 'station-label',
+      transform: `rotate(-30 ${labelX + 6} ${labelY - 8})`,
+    }, g);
+    t.textContent = name;
   }
 }
 
