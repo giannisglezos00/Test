@@ -922,7 +922,12 @@ function buildDerivedIndex() {
 // vector data yet (tram-t7's own vector mixes in unrelated decorative
 // glyph vertices past its Akti Poseidonos loop; volos_branch has no
 // dedicated vector at all).
-const LANE_GAP = 10; // px between adjacent parallel lines in a shared corridor
+// Measured directly from the real Figma vector data: where Proastiakos
+// P2 and P4 run parallel through the SKA-Doukissis Plakentias-Airport
+// corridor, their centerlines sit 18px apart on both the horizontal and
+// vertical legs (confirmed independently on two perpendicular segments) —
+// that's the file's own real lane spacing, not a guess.
+const LANE_GAP = 18;
 
 function segmentKey(p1, p2) {
   const q = (n) => Math.round(n * 4) / 4; // quantize so float noise doesn't split one real corridor into two keys
@@ -960,12 +965,17 @@ function computeRouteGeometry() {
   }
 
   // Pass 3: build each route's bundled (lane-offset) geometry. Each
-  // segment is emitted as its own two (possibly offset) endpoints rather
-  // than sharing points with its neighbor — when two adjacent segments
-  // land in differently-bundled corridors this naturally draws a short
-  // perpendicular jog connecting the lanes (rounded via the existing
-  // stroke-linejoin), exactly like lane changes on a real bundled transit
-  // diagram; when they don't, the two points coincide and it's invisible.
+  // segment's own two (possibly offset) endpoints are computed by
+  // shifting along THAT segment's own perpendicular — so where two
+  // adjacent segments end up with different offsets (a lane change) their
+  // shifted points generally don't coincide. Bridging them with a single
+  // straight connector would cut an arbitrary-angle diagonal, breaking
+  // the map's straight/45°/90°-only rule. Routing the bridge through the
+  // TRUE (unoffset) original corner instead keeps both connector legs
+  // individually perpendicular to their own adjacent route segment — and
+  // "perpendicular to a 0°/45°/90° line" is always itself 90°/135°/180°,
+  // i.e. still exactly on the allowed 45°-grid — so every jog stays a
+  // clean right-angle (or 45°) step, never a shallow diagonal.
   const geo = {};
   for (const line of Object.values(LINES)) {
     for (const route of Object.values(line.routes)) {
@@ -979,9 +989,18 @@ function computeRouteGeometry() {
         const dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
         const len = Math.hypot(dx, dy) || 1;
         const px = -dy / len * offset, py = dx / len * offset;
-        dense.push([pts[i].x + px, pts[i].y + py]);
-        if (i === 0) originalIdxToDenseIdx[0] = dense.length - 1;
-        dense.push([pts[i + 1].x + px, pts[i + 1].y + py]);
+        const p1 = [pts[i].x + px, pts[i].y + py];
+        const p2 = [pts[i + 1].x + px, pts[i + 1].y + py];
+        if (i === 0) {
+          dense.push(p1);
+          originalIdxToDenseIdx[0] = 0;
+        } else {
+          const last = dense[dense.length - 1];
+          if (Math.abs(last[0] - p1[0]) > 0.01 || Math.abs(last[1] - p1[1]) > 0.01) {
+            dense.push([pts[i].x, pts[i].y]); // true corner bridges the lane change at a clean angle
+          }
+        }
+        dense.push(p2);
         originalIdxToDenseIdx[i + 1] = dense.length - 1;
       }
       const stationSampleIndex = [];
@@ -1291,7 +1310,14 @@ function renderStaticMap() {
       });
     }
   }
-  const PILL_THICKNESS = 8;
+  // Pill thickness matches a regular station dot's own footprint (r=4,
+  // stroke 2px each side); pill length is tied directly to LANE_GAP —
+  // for N connecting lines, spanning from the outermost lane to the
+  // other outermost naturally needs (N-1) full lane-gaps plus the
+  // thickness itself, so a real 6-line hub (5 gaps) reliably reads much
+  // wider than a 2-line interchange (1 gap) instead of an arbitrary
+  // separately-tuned constant.
+  const PILL_THICKNESS = 14;
   for (const [stationId, byLine] of Object.entries(stationLinePositions)) {
     const positions = [...byLine.values()];
     const name = STATIONS[stationId].name;
@@ -1307,7 +1333,7 @@ function renderStaticMap() {
       const minX = Math.min(...xs), maxX = Math.max(...xs);
       const minY = Math.min(...ys), maxY = Math.max(...ys);
       const spreadX = maxX - minX, spreadY = maxY - minY;
-      const minLen = 8 + (positions.length - 1) * 6; // grows with connection count even with ~no spread
+      const minLen = PILL_THICKNESS + (positions.length - 1) * LANE_GAP;
       const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
       const horizontal = spreadX >= spreadY;
       const w = horizontal ? Math.max(minLen, spreadX + 12) : PILL_THICKNESS;
